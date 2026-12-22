@@ -3,7 +3,7 @@ package com.carwash.api.controller;
 import com.carwash.api.dto.request.appointment.UpdateAppointmentStatusRequest;
 import com.carwash.api.dto.response.AppointmentResponse;
 import com.carwash.api.enums.AppointmentStatus;
-import com.carwash.api.service.AppointmentService;
+import com.carwash.api.service.Version1AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "app.version1.enabled", havingValue = "true")
 public class AdminAppointmentController {
 
-    private final AppointmentService appointmentService;
+    private final Version1AppointmentService appointmentService;
 
     @GetMapping("/admin/appointments")
     public ResponseEntity<Page<AppointmentResponse>> getAllAppointments(
