@@ -22,6 +22,7 @@
         <start-class>com.carwash.api.CarwashBackendApplication</start-class>
         <jjwt.version>0.11.5</jjwt.version>
         <lombok.version>1.18.48</lombok.version>
+        <byte-buddy.version>1.18.7</byte-buddy.version>
     </properties>
 
     <dependencies>
@@ -105,6 +106,18 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>${byte-buddy.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy-agent</artifactId>
+            <version>${byte-buddy.version}</version>
             <scope>test</scope>
         </dependency>
 
