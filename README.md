@@ -124,7 +124,9 @@ Set `APP_VERSION1_ENABLED=true` only when deliberately preparing Version 1. Admi
 - Closed-date management: `POST /admin/closed-dates`, `DELETE /admin/closed-dates/{date}`
 - Dashboard: `GET /admin/dashboard/stats`
 - Corporate custom prices: `/admin/users/{userId}/prices`
-- Email notifications and admin rate limiting
+- Email notifications and password-reset mail integration
+
+The existing IP-based rate-limit filter is active in Version 0 and applies to incoming requests; it is not hidden behind the Version 1 flag.
 
 The route controllers are conditionally registered, and Spring Security denies the Version 1 routes when the flag is false. Tests cover both feature modes and confirm that admin routes still require authorization when enabled.
 
