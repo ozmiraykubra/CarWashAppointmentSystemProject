@@ -2,7 +2,7 @@ package com.carwash.api.controller;
 
 import com.carwash.api.dto.request.user.AdminProfileUpdateRequest;
 import com.carwash.api.dto.response.UserResponse;
-import com.carwash.api.service.UserService;
+import com.carwash.api.service.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "app.version1.enabled", havingValue = "true")
 public class AdminUserController {
 
-    private final UserService userService;
+    private final AdminUserService userService;
 
     @Operation(summary = "[ADMIN] Tüm kullanıcıları listele (sayfalı)")
     @GetMapping("/admin/users")
