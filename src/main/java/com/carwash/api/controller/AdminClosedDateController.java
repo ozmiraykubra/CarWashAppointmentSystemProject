@@ -2,7 +2,7 @@ package com.carwash.api.controller;
 
 import com.carwash.api.dto.request.closeddate.ClosedDateRequest;
 import com.carwash.api.dto.response.ClosedDateResponse;
-import com.carwash.api.service.ClosedDateService;
+import com.carwash.api.service.AdminClosedDateService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,7 +19,7 @@ import java.time.LocalDate;
 @ConditionalOnProperty(name = "app.version1.enabled", havingValue = "true")
 public class AdminClosedDateController {
 
-    private final ClosedDateService closedDateService;
+    private final AdminClosedDateService closedDateService;
 
     @PostMapping
     public ResponseEntity<ClosedDateResponse> addClosedDate(@Valid @RequestBody ClosedDateRequest request) {

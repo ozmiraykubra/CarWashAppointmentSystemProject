@@ -2,7 +2,7 @@ package com.carwash.api.controller;
 
 import com.carwash.api.dto.request.settings.BusinessSettingRequest;
 import com.carwash.api.dto.response.BusinessSettingResponse;
-import com.carwash.api.service.BusinessSettingService;
+import com.carwash.api.service.AdminBusinessSettingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "app.version1.enabled", havingValue = "true")
 public class AdminBusinessSettingController {
 
-    private final BusinessSettingService businessSettingService;
+    private final AdminBusinessSettingService businessSettingService;
 
     @PostMapping("/admin/settings")
     public ResponseEntity<BusinessSettingResponse> createSetting(@Valid @RequestBody BusinessSettingRequest request) {
