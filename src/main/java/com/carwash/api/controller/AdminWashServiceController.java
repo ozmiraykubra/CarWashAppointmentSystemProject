@@ -2,7 +2,7 @@ package com.carwash.api.controller;
 
 import com.carwash.api.dto.request.service.WashServiceRequest;
 import com.carwash.api.dto.response.WashServiceResponse;
-import com.carwash.api.service.WashServiceService;
+import com.carwash.api.service.AdminWashService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,7 +17,7 @@ import java.util.List;
 @ConditionalOnProperty(name = "app.version1.enabled", havingValue = "true")
 public class AdminWashServiceController {
 
-    private final WashServiceService washServiceService;
+    private final AdminWashService washServiceService;
 
     @GetMapping("/admin/services")
     public ResponseEntity<List<WashServiceResponse>> getAllServices() {
