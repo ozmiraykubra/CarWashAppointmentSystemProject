@@ -44,6 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         DashboardController.class
 })
 @Import({SecurityConfig.class, Version1SecurityTest.TestCorsConfiguration.class})
+@org.springframework.test.context.TestPropertySource(properties = "app.version1.enabled=false")
 class Version1SecurityTest {
 
     @Autowired

@@ -1,0 +1,83 @@
+package com.carwash.api.config;
+
+import com.carwash.api.controller.*;
+import com.carwash.api.repository.CompanyServicePriceRepository;
+import com.carwash.api.repository.UserRepository;
+import com.carwash.api.repository.WashServiceRepository;
+import com.carwash.api.security.JwtAuthFilter;
+import com.carwash.api.security.JwtService;
+import com.carwash.api.service.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = {
+        PasswordResetController.class, AdminAppointmentController.class, AdvancedAppointmentController.class,
+        AdminUserController.class, AdminWashServiceController.class, AdminBusinessSettingController.class,
+        AdminClosedDateController.class, DashboardController.class, CompanyPriceController.class
+})
+@org.springframework.test.context.TestPropertySource(properties = "app.version1.enabled=true")
+@Import({SecurityConfig.class, Version1EnabledControllerTest.TestBeans.class})
+class Version1EnabledControllerTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private RequestMappingHandlerMapping handlerMapping;
+
+    @MockBean private PasswordResetService passwordResetService;
+    @MockBean private Version1AppointmentService appointmentService;
+    @MockBean private AdminUserService adminUserService;
+    @MockBean private AdminWashService adminWashService;
+    @MockBean private AdminBusinessSettingService adminBusinessSettingService;
+    @MockBean private AdminClosedDateService adminClosedDateService;
+    @MockBean private DashboardService dashboardService;
+    @MockBean private CompanyServicePriceRepository companyPriceRepository;
+    @MockBean private UserRepository userRepository;
+    @MockBean private WashServiceRepository washServiceRepository;
+    @MockBean private AuthenticationProvider authenticationProvider;
+
+    @TestConfiguration
+    static class TestBeans {
+        @Bean
+        JwtAuthFilter jwtAuthFilter() {
+            return new JwtAuthFilter(org.mockito.Mockito.mock(JwtService.class),
+                    org.mockito.Mockito.mock(UserDetailsService.class));
+        }
+
+        @Bean
+        CorsConfigurationSource corsConfigurationSource() {
+            return new UrlBasedCorsConfigurationSource();
+        }
+    }
+
+    @Test
+    void version1ControllersRegisterOriginalPathsWhenEnabled() {
+        var paths = handlerMapping.getHandlerMethods().keySet().stream()
+                .flatMap(mapping -> mapping.getPatternValues().stream()).collect(java.util.stream.Collectors.toSet());
+        assertTrue(paths.contains("/auth/forgot-password"));
+        assertTrue(paths.contains("/admin/appointments"));
+        assertTrue(paths.contains("/admin/users"));
+        assertTrue(paths.contains("/admin/services"));
+        assertTrue(paths.contains("/appointments/my/{id}/pay"));
+    }
+
+    @Test
+    void adminRoutesStillRequireAdminAuthenticationWhenEnabled() throws Exception {
+        mockMvc.perform(request(HttpMethod.GET, "/admin/users"))
+                .andExpect(status().isForbidden());
+    }
+}
