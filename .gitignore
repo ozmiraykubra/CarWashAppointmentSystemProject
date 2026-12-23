@@ -54,3 +54,6 @@ application-prod.properties
 
 # Bu dosya yalnızca yerel deneme ayarlarını içerir.
 !src/main/resources/application.properties
+
+# Vite cache
+frontend/.vite/
