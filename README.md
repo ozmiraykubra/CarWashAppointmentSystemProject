@@ -1,4 +1,36 @@
-# Mavira Backend — Version 0
+# Mavira Auto Spa — Car Wash Appointment System
+
+## Project Overview
+
+Mavira Auto Spa is a full-stack web application that allows individual and corporate customers to register, manage their vehicles and addresses, view car wash services, check appointment availability, create bookings and cancel appointments.
+
+Version 0 focuses on customer booking workflows. Advanced administration, payment and other Version 1 features are preserved in the source code but disabled by default.
+
+## Development Team
+
+| Team Member | Responsibility |
+|---|---|
+| Ümit Yaşar Süpürgeci | Backend and Database |
+| Elif Nur Yaygın | Frontend and User Experience |
+| Miray Kübra Öz | Integration, Testing and Documentation |
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS, Axios |
+| Backend | Java 17, Spring Boot 3.2.4 |
+| Database | PostgreSQL 15 |
+| Security | Spring Security, JWT |
+| API Documentation | Swagger UI |
+| Version Control | Git and GitHub |
+| Testing | Maven, Browser DevTools, pgAdmin |
+
+## System Architecture
+
+The application follows a three-tier architecture consisting of presentation, application and data layers.
+
+See [System Architecture](docs/architecture.md) for the architecture diagram and integration details.
 
 Version 0 is the customer booking backend for the December 24, 2026 demonstration. The project also retains the Version 1 administration and advanced operations; those routes are off by default.
 
@@ -50,6 +82,103 @@ mvn spring-boot:run
 The API listens at `http://localhost:8080/api/v1`. Swagger UI is at `http://localhost:8080/api/v1/swagger-ui.html`.
 
 The frontend currently uses `http://localhost:8080/api/v1` and sends requests from its local development origin. The default CORS list includes `http://localhost:3001` and `http://localhost:5173`; set `CORS_ALLOWED_ORIGINS` if your frontend runs elsewhere.
+
+## Full-Stack Installation Guide (Windows PowerShell)
+
+### 1. Prerequisites
+
+Install the following software:
+
+- JDK 17
+- Maven 3.8 or later
+- Node.js 22 and npm
+- PostgreSQL 15
+- Git
+
+### 2. Clone the Repository
+
+```powershell
+git clone https://github.com/ozmiraykubra/CarWashAppointmentSystemProject.git
+cd CarWashAppointmentSystemProject
+```
+
+### 3. Prepare PostgreSQL
+
+Using pgAdmin or psql, create a database role and database. Execute the following commands as a PostgreSQL administrator, replacing the example password with your own local password.
+
+```sql
+CREATE USER carwash_app WITH PASSWORD 'your-local-password';
+CREATE DATABASE carwash_db OWNER carwash_app;
+```
+
+If the role or database already exists, reuse it with the correct credentials.
+
+Hibernate automatically creates or updates the required tables when the backend starts. Manual table creation is not required for this development configuration.
+
+### 4. Configure the Backend
+
+Open PowerShell in the project root directory.
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/carwash_db"
+$env:DB_USERNAME = "carwash_app"
+
+$credential = Get-Credential -UserName "carwash_app" -Message "Enter PostgreSQL password"
+$env:DB_PASSWORD = $credential.GetNetworkCredential().Password
+
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+$rng.Dispose()
+
+$env:APP_VERSION1_ENABLED = "false"
+$env:SERVER_PORT = "8080"
+$env:SERVER_ADDRESS = "127.0.0.1"
+$env:CORS_ALLOWED_ORIGINS = "http://localhost:3001,http://localhost:5173"
+```
+
+Never commit real database passwords or JWT secrets.
+
+### 5. Test and Start the Backend
+
+```powershell
+mvn clean test
+mvn spring-boot:run
+```
+
+Keep this terminal open.
+
+- Swagger UI: http://localhost:8080/api/v1/swagger-ui/index.html
+- Services API: http://localhost:8080/api/v1/services
+
+### 6. Install and Start the Frontend
+
+Open a second PowerShell terminal in the project root directory.
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run dev
+```
+
+Keep this terminal open.
+
+Open http://localhost:3001 in your browser, or use the local URL displayed by Vite.
+
+### 7. Verify the Application
+
+Register a customer, sign in, add a vehicle, select a wash service and create an appointment. Verify that the appointment appears in the appointment list.
+
+PostgreSQL records can also be inspected using pgAdmin.
+
+### Troubleshooting
+
+- If PostgreSQL authentication fails, verify that DB_PASSWORD is defined in the backend terminal.
+- If the frontend cannot reach the API, verify that the backend is running on port 8080.
+- If a terminal is closed, restart its application. Backend environment variables must be configured again in a new terminal.
+- If the frontend port changes, verify that its origin is included in the backend CORS configuration.
 
 ## Version 0 API
 
@@ -111,6 +240,38 @@ Example booking request (use IDs belonging to the signed-in customer):
 
 Authenticated requests use `Authorization: Bearer <accessToken>`. Registration and login return `accessToken`, `refreshToken`, `tokenType`, `email`, and `role`; appointment responses include service, vehicle, date/time, status, delivery method, and total price.
 
+## Application Screenshots
+
+### 1. Login Page
+
+Customer authentication interface.
+
+![Login Page](docs/screenshots/login.png)
+
+### 2. Customer Dashboard
+
+Customer dashboard displaying vehicles and upcoming appointments.
+
+![Customer Dashboard](docs/screenshots/dashboard.png)
+
+### 3. Vehicle Management
+
+Interface for managing registered customer vehicles.
+
+![Vehicle Management](docs/screenshots/vehicles.png)
+
+### 4. Appointment Booking
+
+Service selection and appointment booking workflow.
+
+![Appointment Booking](docs/screenshots/booking.png)
+
+### 5. My Appointments
+
+Appointment history and cancellation status.
+
+![My Appointments](docs/screenshots/appointments.png)
+
 ## Version 1 — preserved, disabled by default
 
 Set `APP_VERSION1_ENABLED=true` only when deliberately preparing Version 1. Admin endpoints still require an ADMIN JWT. The app then requires `APP_ADMIN_PASSWORD` to seed an admin if one does not already exist. Configure SMTP before enabling email-backed features.
@@ -134,4 +295,27 @@ The route controllers are conditionally registered, and Spring Security denies t
 
 Run `mvn clean test`. The current tests cover Version 0 route mappings, authentication response shape, appointment ownership, booking, cancellation, and Version 1 route/security modes.
 
-The local environment used for preparation has JDK 25, not a Java 17 runtime. Maven compiles with `--release 17`, but running the application on an actual JDK 17 has not been verified here. PostgreSQL was not running locally during preparation, so a live database-backed startup/demo still needs to be confirmed against the presentation database.
+## Current Verification Results
+
+Version 0 was successfully tested on December 23, 2026, using Java 17.0.14, PostgreSQL 15, Node.js 22 and Windows PowerShell.
+
+| Verification | Result |
+|---|---|
+| Backend automated tests | 10/10 passed |
+| Frontend production build | Successful |
+| Backend and frontend startup | Successful |
+| PostgreSQL integration | Successful |
+| Manual functional tests | 17/17 passed |
+| Functional test pass rate | 100% |
+
+### Test Documentation
+
+- [Test Cases](docs/test-cases.md)
+- [Integration Test Results](docs/test-results.md)
+- [Bug and Issue Report](docs/bug-report.md)
+
+### Known Issues and Limitations
+
+The frontend dependency audit reported 16 vulnerabilities, including one critical and nine high-severity findings. Dependency remediation is planned separately to avoid introducing breaking changes into the current working version.
+
+The executed functional tests passed. Comprehensive security, performance and cross-browser testing remain future work.

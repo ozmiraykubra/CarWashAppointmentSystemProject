@@ -1,0 +1,36 @@
+.mavira-mark {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.mavira-mark--hero {
+    filter: drop-shadow(0 5px 8px rgb(1 7 19 / 35%)) drop-shadow(0 0 16px rgb(255 194 53 / 12%));
+}
+
+/* Işık yalnızca amblemin dolu bölümlerinden geçer. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (mask-image: linear-gradient(black, black)) or (-webkit-mask-image: linear-gradient(black, black)) {
+        .mavira-mark::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            -webkit-mask: var(--mavira-shape) center / contain no-repeat;
+            mask: var(--mavira-shape) center / contain no-repeat;
+            background: linear-gradient(113deg, transparent 39%, #fff7c333 45%, #fffdf4cb 49%, #fff5b833 53%, transparent 59%) 100% 0 / 300% 100% no-repeat;
+        }
+        .mavira-mark--hero::after {
+            animation: mavira-reflection 1.6s ease-in-out .45s 1;
+        }
+        .mavira-mark:hover::after {
+            animation: mavira-hover 1.25s ease-out 1;
+        }
+    }
+}
+
+@keyframes mavira-reflection {
+    to { background-position: 0% 0; }
+}
+@keyframes mavira-hover {
+    to { background-position: 0% 0; }
+}
