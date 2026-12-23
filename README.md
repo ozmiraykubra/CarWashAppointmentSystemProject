@@ -240,6 +240,38 @@ Example booking request (use IDs belonging to the signed-in customer):
 
 Authenticated requests use `Authorization: Bearer <accessToken>`. Registration and login return `accessToken`, `refreshToken`, `tokenType`, `email`, and `role`; appointment responses include service, vehicle, date/time, status, delivery method, and total price.
 
+## Application Screenshots
+
+### 1. Login Page
+
+Customer authentication interface.
+
+![Login Page](docs/screenshots/login.png)
+
+### 2. Customer Dashboard
+
+Customer dashboard displaying vehicles and upcoming appointments.
+
+![Customer Dashboard](docs/screenshots/dashboard.png)
+
+### 3. Vehicle Management
+
+Interface for managing registered customer vehicles.
+
+![Vehicle Management](docs/screenshots/vehicles.png)
+
+### 4. Appointment Booking
+
+Service selection and appointment booking workflow.
+
+![Appointment Booking](docs/screenshots/booking.png)
+
+### 5. My Appointments
+
+Appointment history and cancellation status.
+
+![My Appointments](docs/screenshots/appointments.png)
+
 ## Version 1 — preserved, disabled by default
 
 Set `APP_VERSION1_ENABLED=true` only when deliberately preparing Version 1. Admin endpoints still require an ADMIN JWT. The app then requires `APP_ADMIN_PASSWORD` to seed an admin if one does not already exist. Configure SMTP before enabling email-backed features.
