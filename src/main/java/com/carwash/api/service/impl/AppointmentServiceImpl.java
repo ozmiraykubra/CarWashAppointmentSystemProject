@@ -23,7 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -36,6 +36,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AppointmentServiceImpl implements AppointmentService, Version1AppointmentService {
 
+    private final BusinessSettingRepository settings;
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
     private final WashServiceRepository washServiceRepository;
@@ -143,11 +144,8 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
                 .orElseThrow(() -> new ResourceNotFoundException("Hizmet bulunamadı: " + request.getServiceId()));
         if (!washService.isActive()) throw new BusinessException("Seçilen hizmet aktif değil.");
 
-        // Geçmiş tarih + iş günü + kapalı gün validasyonu
-        validateSlotFull(request.getAppointmentDate(), request.getAppointmentTime());
-
-        // Kapasite kontrolü (hizmet süresi gözetilerek)
-        checkCapacityForService(request.getAppointmentDate(), request.getAppointmentTime(), washService, null);
+        validateBooking(request.getAppointmentDate(), request.getAppointmentTime(),
+                washService.getDurationMinutes(), null);
 
         Vehicle vehicle = vehicleRepository.findByIdAndUserId(request.getVehicleId(), user.getId())
                 .orElseThrow(() -> new UnauthorizedException("Bu araca erişim yetkiniz yok."));
@@ -183,6 +181,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
         Appointment appointment = Appointment.builder()
                 .user(user)
                 .service(washService)
+                .durationMinutes(washService.getDurationMinutes())
                 .vehicle(vehicle)
                 .appointmentDate(request.getAppointmentDate())
                 .appointmentTime(request.getAppointmentTime())
@@ -212,7 +211,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     @Transactional
     public void cancelAppointment(String email, Long appointmentId) {
         User user = getUser(email);
-        Appointment appointment = appointmentRepository.findByIdAndUserId(appointmentId, user.getId())
+        Appointment appointment = appointmentRepository.findForUpdateByIdAndUserId(appointmentId, user.getId())
                 .orElseThrow(() -> new UnauthorizedException("Bu randevuya erişim yetkiniz yok."));
 
         if (appointment.getStatus() != AppointmentStatus.PENDING &&
@@ -233,7 +232,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     @Transactional
     public AppointmentResponse markAsPaid(String email, Long appointmentId) {
         User user = getUser(email);
-        Appointment appointment = appointmentRepository.findByIdAndUserId(appointmentId, user.getId())
+        Appointment appointment = appointmentRepository.findForUpdateByIdAndUserId(appointmentId, user.getId())
                 .orElseThrow(() -> new UnauthorizedException("Bu randevuya erişim yetkiniz yok."));
 
         if (!appointment.isPaymentRequired()) {
@@ -258,7 +257,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     @Transactional
     public AppointmentResponse rescheduleAppointment(String email, Long appointmentId, RescheduleAppointmentRequest request) {
         User user = getUser(email);
-        Appointment appointment = appointmentRepository.findByIdAndUserId(appointmentId, user.getId())
+        Appointment appointment = appointmentRepository.findForUpdateByIdAndUserId(appointmentId, user.getId())
                 .orElseThrow(() -> new UnauthorizedException("Bu randevuya erişim yetkiniz yok."));
 
         if (appointment.getStatus() != AppointmentStatus.PENDING &&
@@ -266,8 +265,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
             throw new BusinessException("Sadece 'Onay Bekliyor' veya 'Onaylandı' durumundaki randevular yeniden planlanabilir.");
         }
 
-        validateSlotFull(request.getNewDate(), request.getNewTime());
-        checkCapacityForService(request.getNewDate(), request.getNewTime(), appointment.getService(), appointmentId);
+        validateBooking(request.getNewDate(), request.getNewTime(), appointment.bookedMinutes(), appointmentId);
         checkVehicleConflict(appointment.getVehicle().getId(), request.getNewDate(), appointmentId);
 
         boolean isCorporate = user.getUserType() == com.carwash.api.enums.UserType.CORPORATE;
@@ -292,7 +290,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     @Override
     @Transactional
     public AppointmentResponse updateStatus(Long appointmentId, UpdateAppointmentStatusRequest request) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findForUpdateById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Randevu bulunamadı: " + appointmentId));
 
         AppointmentStatus oldStatus = appointment.getStatus();
@@ -322,82 +320,54 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
         return AppointmentResponse.from(saved);
     }
 
-    // ── Müsait Slotları Getir ─────────────────────────────────────
     @Override
     @Transactional(readOnly = true)
-    public List<TimeSlotResponse> getAvailableSlots(LocalDate date) {
-        // Kapalı gün ise boş dön
-        if (closedDateRepository.existsByClosedDate(date)) {
-            return new ArrayList<>();
-        }
-        List<Appointment> validAppointments = appointmentRepository.findAllByAppointmentDate(date)
-                .stream()
-                .filter(a -> !EXCLUDED_STATUSES.contains(a.getStatus()))
-                .collect(Collectors.toList());
-
-        List<TimeSlotResponse> slots = new ArrayList<>();
-        LocalTime current = LocalTime.of(slotStartHour, 0);
-        LocalTime end = LocalTime.of(slotEndHour, 0);
+    public List<TimeSlotResponse> getAvailableSlots(LocalDate date, Long serviceId) {
+        LocalDateTime now = LocalDateTime.now();
+        if (date.isBefore(now.toLocalDate()) || closedDateRepository.existsByClosedDate(date)) return List.of();
+        int minutes = serviceId == null ? 1 : washServiceRepository.findById(serviceId)
+                .filter(WashService::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Aktif hizmet bulunamadı."))
+                .getDurationMinutes();
+        var schedule = schedule(false);
+        var bookings = activeBookings(date, null);
+        var slots = new ArrayList<TimeSlotResponse>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
-
-        while (current.isBefore(end)) {
-            LocalTime loopTime = current;
-            // Kaç aktif randevu bu slotta var?
-            long count = validAppointments.stream()
-                    .filter(a -> isSlotOccupied(a, loopTime))
-                    .count();
-
-            slots.add(TimeSlotResponse.builder()
-                    .time(current)
-                    .available(count < slotCapacity)
-                    .label(current.format(formatter))
-                    .build());
-            current = current.plusMinutes(slotDurationMinutes);
+        for (int minute = schedule.open().toSecondOfDay() / 60;
+             minute < schedule.close().toSecondOfDay() / 60; minute += slotDurationMinutes) {
+            var time = LocalTime.ofSecondOfDay(minute * 60L);
+            slots.add(TimeSlotResponse.builder().time(time).label(time.format(formatter))
+                    .available(date.atTime(time).isAfter(now) && schedule.fits(time, minutes, bookings)).build());
         }
-
         return slots;
     }
 
-    // ── Yardımcı: Kapasite + Hizmet Süresi Kontrolü ──────────────
-    private void checkCapacityForService(LocalDate date, LocalTime time,
-                                          WashService service, Long excludeAppointmentId) {
-        List<Appointment> dayAppointments = appointmentRepository.findAllByAppointmentDate(date)
-                .stream()
-                .filter(a -> !EXCLUDED_STATUSES.contains(a.getStatus()))
-                .filter(a -> excludeAppointmentId == null || !a.getId().equals(excludeAppointmentId))
-                .collect(Collectors.toList());
-
-        // Hizmetin kapladığı slotları hesapla
-        int requiredSlots = (int) Math.ceil((double) service.getDurationMinutes() / slotDurationMinutes);
-
-        for (int i = 0; i < requiredSlots; i++) {
-            LocalTime checkTime = time.plusMinutes((long) i * slotDurationMinutes);
-            if (!checkTime.isBefore(LocalTime.of(slotEndHour, 0))) {
-                throw new BusinessException("Seçilen hizmet (" + service.getDurationMinutes() +
-                        " dk) mesai saati dışına taşmaktadır.");
-            }
-            LocalTime ft = checkTime;
-            long count = dayAppointments.stream()
-                    .filter(a -> isSlotOccupied(a, ft))
-                    .count();
-            if (count >= slotCapacity) {
-                DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
-                throw new BusinessException("Seçilen saatte (" + checkTime.format(fmt) +
-                        ") kapasite doldu. Başka bir saat seçin.");
-            }
-        }
+    private BookingSchedule schedule(boolean forUpdate) {
+        var values = forUpdate ? settings.lockSchedule() : settings.findAll();
+        return version1Enabled ? BookingSchedule.from(values)
+                : new BookingSchedule(LocalTime.of(slotStartHour, 0), LocalTime.of(slotEndHour, 0), slotCapacity);
     }
 
-    /**
-     * Bir randevunun verilen time slotunu işgal edip etmediğini kontrol eder.
-     * Hizmet süresi boyunca işgal devam eder.
-     */
-    private boolean isSlotOccupied(Appointment a, LocalTime slotTime) {
-        LocalTime start = a.getAppointmentTime();
-        int duration = a.getService().getDurationMinutes();
-        LocalTime finish = start.plusMinutes(duration);
-        // slotTime, [start, finish) aralığındaysa slot işgal altında
-        return !slotTime.isBefore(start) && slotTime.isBefore(finish);
+    private List<Appointment> activeBookings(LocalDate date, Long excludeId) {
+        return appointmentRepository.findAllByAppointmentDate(date).stream()
+                .filter(a -> !EXCLUDED_STATUSES.contains(a.getStatus()))
+                .filter(a -> excludeId == null || !excludeId.equals(a.getId())).toList();
+    }
+
+    private void validateBooking(LocalDate date, LocalTime time, int minutes, Long excludeId) {
+        var schedule = schedule(true);
+        if (!date.atTime(time).isAfter(LocalDateTime.now())) {
+            throw new BusinessException("Geçmiş saate randevu oluşturulamaz.");
+        }
+        if (closedDateRepository.existsByClosedDate(date)) {
+            throw new BusinessException("Seçilen tarihte işletme kapalı.");
+        }
+        if (!schedule.validStart(time, slotDurationMinutes)) {
+            throw new BusinessException("Çalışma saatleri içinden geçerli bir başlangıç saati seçin.");
+        }
+        if (!schedule.fits(time, minutes, activeBookings(date, excludeId))) {
+            throw new BusinessException("Hizmet süresi boyunca yeterli kapasite yok veya kapanış saati aşılıyor.");
+        }
     }
 
     // ── Yardımcı: Aynı Araç Aynı Gün Çakışma ────────────────────
@@ -410,38 +380,6 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
 
         if (conflict) {
             throw new BusinessException("Bu araç için " + date + " tarihinde zaten bir randevu mevcut.");
-        }
-    }
-
-    // ── Yardımcı: Tam Slot Validasyonu ───────────────────────────
-    private void validateSlotFull(LocalDate date, LocalTime time) {
-        // Geçmiş tarih kontrolü
-        if (date.isBefore(LocalDate.now())) {
-            throw new BusinessException("Geçmiş tarihe randevu oluşturulamaz.");
-        }
-        // Bugünse geçmiş saat kontrolü
-        if (date.isEqual(LocalDate.now()) && !time.isAfter(LocalTime.now())) {
-            throw new BusinessException("Geçmiş saate randevu oluşturulamaz.");
-        }
-        // Pazar kontrolü kaldırıldı
-        // Kapalı gün kontrolü
-        if (closedDateRepository.existsByClosedDate(date)) {
-            String reason = closedDateRepository.findByClosedDate(date)
-                    .map(cd -> cd.getReason())
-                    .orElse("Kapalı gün");
-            throw new BusinessException("Seçilen tarih kapalı: " + reason);
-        }
-        // Mesai saati kontrolü
-        LocalTime start = LocalTime.of(slotStartHour, 0);
-        LocalTime end = LocalTime.of(slotEndHour, 0);
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
-        if (time.isBefore(start) || !time.isBefore(end)) {
-            throw new BusinessException(String.format(
-                    "Randevu saati %s-%s arasında olmalıdır.", start.format(fmt), end.format(fmt)));
-        }
-        // 30'ar dakika aralığı kontrolü
-        if (time.getMinute() % slotDurationMinutes != 0) {
-            throw new BusinessException("Randevu saati " + slotDurationMinutes + " dakika aralıklarında olmalıdır.");
         }
     }
 

@@ -50,6 +50,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AppointmentServiceImplTest {
 
+    @Mock private com.carwash.api.repository.BusinessSettingRepository settings;
     @Mock private AppointmentRepository appointmentRepository;
     @Mock private UserRepository userRepository;
     @Mock private WashServiceRepository washServiceRepository;
@@ -124,7 +125,7 @@ class AppointmentServiceImplTest {
         Appointment appointment = Appointment.builder().id(66L).user(customer)
                 .status(AppointmentStatus.PENDING).build();
         when(userRepository.findByEmail(customer.getEmail())).thenReturn(Optional.of(customer));
-        when(appointmentRepository.findByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(appointment)).thenReturn(appointment);
 
         appointmentService.cancelAppointment(customer.getEmail(), 66L);
@@ -137,7 +138,7 @@ class AppointmentServiceImplTest {
     @CsvSource({"PENDING,APPROVED", "PENDING,REJECTED", "APPROVED,COMPLETED"})
     void adminCanProcessAppointments(AppointmentStatus current, AppointmentStatus next) {
         Appointment appointment = appointmentWithStatus(current);
-        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateById(66L)).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(appointment)).thenReturn(appointment);
         var request = new UpdateAppointmentStatusRequest();
         request.setStatus(next);
@@ -161,7 +162,7 @@ class AppointmentServiceImplTest {
     void invalidAdminChangesLeaveTheAppointmentUntouched(AppointmentStatus current, AppointmentStatus next) {
         Appointment appointment = appointmentWithStatus(current);
         appointment.setAdminNote("Original");
-        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateById(66L)).thenReturn(Optional.of(appointment));
         var request = new UpdateAppointmentStatusRequest();
         request.setStatus(next);
         request.setAdminNote("Replacement");
@@ -188,7 +189,7 @@ class AppointmentServiceImplTest {
         if (!paymentRequired) customer.setUserType(UserType.CORPORATE);
         appointment.setPaymentRequired(paymentRequired);
         appointment.setIsPaid(alreadyPaid);
-        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateById(66L)).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(appointment)).thenReturn(appointment);
         var request = new UpdateAppointmentStatusRequest();
         request.setStatus(AppointmentStatus.COMPLETED);
@@ -200,7 +201,7 @@ class AppointmentServiceImplTest {
     void customerCanRecordDemoPaymentOnlyOnce() {
         Appointment appointment = appointmentWithStatus(AppointmentStatus.APPROVED);
         when(userRepository.findByEmail(customer.getEmail())).thenReturn(Optional.of(customer));
-        when(appointmentRepository.findByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
         when(appointmentRepository.save(appointment)).thenReturn(appointment);
 
         assertTrue(appointmentService.markAsPaid(customer.getEmail(), 66L).isPaid());
@@ -214,7 +215,7 @@ class AppointmentServiceImplTest {
         Appointment appointment = appointmentWithStatus(status);
         appointment.setPaymentRequired(paymentRequired);
         when(userRepository.findByEmail(customer.getEmail())).thenReturn(Optional.of(customer));
-        when(appointmentRepository.findByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.findForUpdateByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
 
         assertThrows(BusinessException.class, () -> appointmentService.markAsPaid(customer.getEmail(), 66L));
         assertFalse(appointment.isPaid());

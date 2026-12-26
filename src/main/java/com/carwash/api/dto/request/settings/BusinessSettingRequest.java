@@ -9,6 +9,7 @@ public class BusinessSettingRequest {
     @NotBlank(message = "Anahtar boş olamaz")
     private String settingKey;
 
+    @NotBlank
     private String settingValue;
 
     private String description;

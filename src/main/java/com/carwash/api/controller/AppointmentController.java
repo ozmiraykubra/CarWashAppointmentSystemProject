@@ -31,11 +31,12 @@ public class AppointmentController {
 
     // ── Müşteri endpoint'leri ──────────────────────────────────────
 
-    @Operation(summary = "Müsait saat slotlarını listele (08:00-20:00, 30 dk aralıkla)")
+    @Operation(summary = "Müsait saatleri listele, isteğe bağlı olarak hizmet süresini kontrol et")
     @GetMapping("/appointments/available-slots")
     public ResponseEntity<List<TimeSlotResponse>> getAvailableSlots(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ResponseEntity.ok(appointmentService.getAvailableSlots(date));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long serviceId) {
+        return ResponseEntity.ok(appointmentService.getAvailableSlots(date, serviceId));
     }
 
     @Operation(summary = "Yeni randevu oluştur")

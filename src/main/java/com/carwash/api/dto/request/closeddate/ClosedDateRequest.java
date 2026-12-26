@@ -6,9 +6,10 @@ import java.time.LocalDate;
 
 @Data
 public class ClosedDateRequest {
+    @jakarta.validation.constraints.FutureOrPresent
     @NotNull(message = "Tarih boş olamaz")
     private LocalDate closedDate;
 
-    @NotNull(message = "Sebep boş olamaz")
+    @jakarta.validation.constraints.NotBlank(message = "Sebep boş olamaz")
     private String reason;
 }

@@ -57,6 +57,14 @@ public class Appointment extends BaseEntity {
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice; // Fiyat snapshot
 
+    // Earlier bookings have no snapshot and use the original service relationship.
+    @Column(name = "booked_minutes")
+    private Integer durationMinutes;
+
+    public int bookedMinutes() {
+        return durationMinutes != null ? durationMinutes : service.getDurationMinutes();
+    }
+
     @Column(name = "admin_note", columnDefinition = "TEXT")
     private String adminNote;
 
