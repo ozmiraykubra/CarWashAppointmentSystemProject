@@ -272,9 +272,9 @@ Appointment history and cancellation status.
 
 ![My Appointments](docs/screenshots/appointments.png)
 
-## Version 1 — preserved, disabled by default
+## Version 1 — in development, disabled by default
 
-Set `APP_VERSION1_ENABLED=true` only when deliberately preparing Version 1. Admin endpoints still require an ADMIN JWT. The app then requires `APP_ADMIN_PASSWORD` to seed an admin if one does not already exist. Configure SMTP before enabling email-backed features.
+See [Version 1 backend setup and verification](docs/backend-version-1.md) for the appointment workflow and test results. Set `APP_VERSION1_ENABLED=true` and supply `APP_ADMIN_PASSWORD` to start in Version 1 mode. Admin operations require an ADMIN JWT. Payment is simulated. Configure SMTP to deliver notifications and password reset links.
 
 - Password reset: `POST /auth/forgot-password`, `POST /auth/reset-password`
 - Customer advanced appointment actions: `POST /appointments/my/{id}/pay`, `PATCH /appointments/my/{id}/reschedule`
