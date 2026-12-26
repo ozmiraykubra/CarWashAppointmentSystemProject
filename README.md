@@ -4,7 +4,7 @@
 
 Mavira Auto Spa is a full-stack web application that allows individual and corporate customers to register, manage their vehicles and addresses, view car wash services, check appointment availability, create bookings and cancel appointments.
 
-Version 0 focuses on customer booking workflows. Advanced administration, payment and other Version 1 features are preserved in the source code but disabled by default.
+**Backend Version 1 is ready for integration on the `version-1` branch.** Start with the [setup, API notes and test results](docs/backend-version-1.md). The default configuration still runs the Version 0 customer workflow.
 
 ## Development Team
 
@@ -31,8 +31,6 @@ Version 0 focuses on customer booking workflows. Advanced administration, paymen
 The application follows a three-tier architecture consisting of presentation, application and data layers.
 
 See [System Architecture](docs/architecture.md) for the architecture diagram and integration details.
-
-Version 0 is the customer booking backend for the December 24, 2026 demonstration. The project also retains the Version 1 administration and advanced operations; those routes are off by default.
 
 ## Technology
 
@@ -140,6 +138,17 @@ $env:CORS_ALLOWED_ORIGINS = "http://localhost:3001,http://localhost:5173"
 
 Never commit real database passwords or JWT secrets.
 
+For **Version 1**, run these additional commands in the same PowerShell terminal before starting the server.
+
+```powershell
+$env:APP_VERSION1_ENABLED = "true"
+$admin = Get-Credential -UserName "admin@mavira.test" -Message "Choose a private demo admin password"
+$env:APP_ADMIN_EMAIL = $admin.UserName
+$env:APP_ADMIN_PASSWORD = $admin.GetNetworkCredential().Password
+```
+
+For notifications and password reset links, start a local test SMTP inbox as described in the [mail setup](docs/backend-version-1.md#test-email).
+
 ### 5. Test and Start the Backend
 
 ```powershell
@@ -154,7 +163,7 @@ Keep this terminal open.
 
 ### 6. Install and Start the Frontend
 
-Open a second PowerShell terminal in the project root directory.
+Open a second PowerShell terminal in the project root directory. For Version 1, run `$env:VITE_APP_VERSION1_ENABLED = "true"` in that terminal before building or starting Vite.
 
 ```powershell
 cd frontend
@@ -272,7 +281,7 @@ Appointment history and cancellation status.
 
 ![My Appointments](docs/screenshots/appointments.png)
 
-## Version 1 — in development, disabled by default
+## Version 1 backend
 
 See [Version 1 backend setup and verification](docs/backend-version-1.md) for the appointment workflow and test results. Set `APP_VERSION1_ENABLED=true` and supply `APP_ADMIN_PASSWORD` to start in Version 1 mode. Admin operations require an ADMIN JWT. Payment is simulated. Configure SMTP to deliver notifications and password reset links.
 
@@ -295,7 +304,7 @@ The route controllers are conditionally registered, and Spring Security denies t
 
 Run `mvn clean test`. The current tests cover Version 0 route mappings, authentication response shape, appointment ownership, booking, cancellation, and Version 1 route/security modes.
 
-## Current Verification Results
+## Version 0 Verification Results
 
 Version 0 was successfully tested on December 23, 2026, using Java 17.0.14, PostgreSQL 15, Node.js 22 and Windows PowerShell.
 
