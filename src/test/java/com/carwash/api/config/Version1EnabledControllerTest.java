@@ -122,6 +122,17 @@ class Version1EnabledControllerTest {
                 .andExpect(jsonPath("$.isPaid").value(true));
     }
 
+    @Test
+    void resetRequiresATokenAndValidNewPassword() throws Exception {
+        mockMvc.perform(post("/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"demo\",\"newPassword\":\"123\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(passwordResetService);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"null", "-1", "1.123", "100000000"})
     @WithMockUser(roles = "ADMIN")

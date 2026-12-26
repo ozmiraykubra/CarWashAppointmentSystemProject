@@ -32,6 +32,9 @@ public class PasswordResetToken {
     @Builder.Default
     private boolean used = false;
 
+    @Column(name = "session_version", nullable = false, columnDefinition = "integer default 0")
+    private int sessionVersion;
+
     public boolean isExpired() {
         return LocalDateTime.now().isAfter(expiresAt);
     }

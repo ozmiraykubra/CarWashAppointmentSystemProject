@@ -13,7 +13,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.beans.factory.annotation.Value;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 
 @Slf4j
@@ -26,25 +31,37 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
 
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
+
+    private String digest(String token) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     @Override
     @Transactional
     public void forgotPassword(String email) {
-        userRepository.findByEmail(email).ifPresent(user -> {
+        userRepository.findByEmail(email).filter(User::isActive).ifPresent(user -> {
             passwordResetTokenRepository.deleteByUserId(user.getId());
             String token = UUID.randomUUID().toString();
             PasswordResetToken resetToken = PasswordResetToken.builder()
-                    .user(user).token(token).expiresAt(LocalDateTime.now().plusHours(1)).used(false).build();
+                    .user(user).token(digest(token)).sessionVersion(user.getSessionVersion())
+                    .expiresAt(LocalDateTime.now().plusHours(1)).used(false).build();
             passwordResetTokenRepository.save(resetToken);
-            String resetLink = "http://localhost:3001/reset-password?token=" + token;
+            String resetLink = frontendUrl + "/reset-password?token=" + token;
             emailService.sendPasswordResetEmail(user, resetLink);
-            log.info("Password reset email sent for {}", email);
         });
     }
 
     @Override
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(token)
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(digest(token))
                 .orElseThrow(() -> new BusinessException("Şifre sıfırlama bağlantısı geçersiz."));
         if (resetToken.isUsed()) {
             throw new BusinessException("Bu bağlantı daha önce kullanılmış.");
@@ -53,6 +70,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new BusinessException("Şifre sıfırlama bağlantısının süresi dolmuş. Lütfen yeni bir istek oluşturun.");
         }
         User user = resetToken.getUser();
+        if (!user.isActive() || resetToken.getSessionVersion() != user.getSessionVersion()) {
+            throw new BusinessException("Şifre sıfırlama bağlantısı geçersiz.");
+        }
         user.revokeSessions();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
