@@ -3,6 +3,7 @@ package com.carwash.api.dto.response;
 import com.carwash.api.entity.Appointment;
 import com.carwash.api.enums.AppointmentStatus;
 import com.carwash.api.enums.DeliveryMethod;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Data;
 
@@ -33,6 +34,12 @@ public class AppointmentResponse {
     private boolean isPaid;
     private String adminNote;
     private LocalDateTime createdAt;
+
+    // Keep the original "paid" property and expose the name used by the payment page.
+    @JsonProperty("isPaid")
+    public boolean paymentFlag() {
+        return isPaid;
+    }
 
     public static AppointmentResponse from(Appointment appointment) {
         AppointmentResponse.AppointmentResponseBuilder builder = AppointmentResponse.builder()

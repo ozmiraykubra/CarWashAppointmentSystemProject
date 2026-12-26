@@ -300,7 +300,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
         if (request.getAdminNote() != null) appointment.setAdminNote(request.getAdminNote());
 
         // Kurumsal müşteriler ödeme yapmaz, COMPLETED olunca ciroya girer
-        if (request.getStatus() == AppointmentStatus.COMPLETED && !appointment.isPaid()) {
+        if (request.getStatus() == AppointmentStatus.COMPLETED && !appointment.isPaymentRequired()) {
             appointment.setIsPaid(true);
         }
 

@@ -38,7 +38,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -176,5 +178,46 @@ class AppointmentServiceImplTest {
         return Appointment.builder().id(66L).user(customer).status(status)
                 .vehicle(Vehicle.builder().id(9L).build())
                 .service(WashService.builder().id(3L).build()).build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,false,false", "true,true,true", "false,false,true"})
+    void completionOnlyRecordsPaymentAutomaticallyForCorporateBookings(
+            boolean paymentRequired, boolean alreadyPaid, boolean expectedPaid) {
+        Appointment appointment = appointmentWithStatus(AppointmentStatus.APPROVED);
+        if (!paymentRequired) customer.setUserType(UserType.CORPORATE);
+        appointment.setPaymentRequired(paymentRequired);
+        appointment.setIsPaid(alreadyPaid);
+        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(appointment)).thenReturn(appointment);
+        var request = new UpdateAppointmentStatusRequest();
+        request.setStatus(AppointmentStatus.COMPLETED);
+
+        assertEquals(expectedPaid, appointmentService.updateStatus(66L, request).isPaid());
+    }
+
+    @Test
+    void customerCanRecordDemoPaymentOnlyOnce() {
+        Appointment appointment = appointmentWithStatus(AppointmentStatus.APPROVED);
+        when(userRepository.findByEmail(customer.getEmail())).thenReturn(Optional.of(customer));
+        when(appointmentRepository.findByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(appointment)).thenReturn(appointment);
+
+        assertTrue(appointmentService.markAsPaid(customer.getEmail(), 66L).isPaid());
+        assertThrows(BusinessException.class, () -> appointmentService.markAsPaid(customer.getEmail(), 66L));
+        verify(appointmentRepository).save(appointment);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CANCELLED,true", "REJECTED,true", "APPROVED,false"})
+    void ineligibleBookingsCannotBePaid(AppointmentStatus status, boolean paymentRequired) {
+        Appointment appointment = appointmentWithStatus(status);
+        appointment.setPaymentRequired(paymentRequired);
+        when(userRepository.findByEmail(customer.getEmail())).thenReturn(Optional.of(customer));
+        when(appointmentRepository.findByIdAndUserId(66L, customer.getId())).thenReturn(Optional.of(appointment));
+
+        assertThrows(BusinessException.class, () -> appointmentService.markAsPaid(customer.getEmail(), 66L));
+        assertFalse(appointment.isPaid());
+        verify(appointmentRepository, never()).save(any());
     }
 }

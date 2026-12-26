@@ -1,6 +1,7 @@
 package com.carwash.api.config;
 
 import com.carwash.api.controller.*;
+import com.carwash.api.dto.response.AppointmentResponse;
 import com.carwash.api.repository.CompanyServicePriceRepository;
 import com.carwash.api.repository.UserRepository;
 import com.carwash.api.repository.WashServiceRepository;
@@ -26,8 +27,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = {
@@ -101,5 +105,17 @@ class Version1EnabledControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"UNKNOWN\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(appointmentService);
+    }
+
+    @Test
+    @WithMockUser(username = "customer@example.com", roles = "CUSTOMER")
+    void paymentReturnsTheFlagUsedByTheFrontendAndTheOriginalField() throws Exception {
+        when(appointmentService.markAsPaid("customer@example.com", 10L))
+                .thenReturn(AppointmentResponse.builder().id(10L).isPaid(true).build());
+
+        mockMvc.perform(post("/appointments/my/10/pay"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paid").value(true))
+                .andExpect(jsonPath("$.isPaid").value(true));
     }
 }
