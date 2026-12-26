@@ -35,7 +35,7 @@ public class WashServiceServiceImpl implements WashServiceService {
     }
 
     private WashService findById(Long id) {
-        return washServiceRepository.findById(id)
+        return washServiceRepository.findById(id).filter(WashService::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException("Hizmet bulunamadı: " + id));
     }
 }

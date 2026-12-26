@@ -32,7 +32,7 @@ public class AdminWashServiceImpl implements AdminWashService {
         WashService service = WashService.builder().name(request.getName()).description(request.getDescription())
                 .price(request.getPrice()).durationMinutes(request.getDurationMinutes() != null ? request.getDurationMinutes() : 30)
                 .vehiclePrices(request.getVehiclePrices() != null ? request.getVehiclePrices() : new HashMap<>())
-                .isActive(true).build();
+                .isActive(!Boolean.FALSE.equals(request.getAvailable())).build();
         return WashServiceResponse.from(washServiceRepository.save(service));
     }
 
@@ -42,6 +42,7 @@ public class AdminWashServiceImpl implements AdminWashService {
         WashService service = findById(id);
         service.setName(request.getName());
         service.setDescription(request.getDescription());
+        if (request.getAvailable() != null) service.setActive(request.getAvailable());
         service.setPrice(request.getPrice());
         if (request.getVehiclePrices() != null) service.setVehiclePrices(request.getVehiclePrices());
         if (request.getDurationMinutes() != null) service.setDurationMinutes(request.getDurationMinutes());

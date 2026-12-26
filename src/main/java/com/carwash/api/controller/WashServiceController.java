@@ -29,23 +29,34 @@ public class WashServiceController {
     public ResponseEntity<List<WashServiceResponse>> getActiveServices(
             @AuthenticationPrincipal UserDetails userDetails) {
         List<WashServiceResponse> services = washServiceService.getActiveServices();
-        if (userDetails != null) {
-            userRepository.findByEmail(userDetails.getUsername()).ifPresent(user -> {
-                if (version1Enabled && user.getUserType() == com.carwash.api.enums.UserType.CORPORATE) {
-                    services.forEach(srv -> {
-                        companyPriceRepository
-                                .findByUserIdAndWashServiceId(user.getId(), srv.getId())
-                                .ifPresent(cp -> srv.setPrice(cp.getCustomPrice()));
-                    });
-                }
-            });
-        }
+        applyCompanyPrices(services, userDetails);
         return ResponseEntity.ok(services);
     }
 
     @GetMapping("/services/{id}")
-    public ResponseEntity<WashServiceResponse> getServiceById(@PathVariable Long id) {
-        return ResponseEntity.ok(washServiceService.getServiceById(id));
+    public ResponseEntity<WashServiceResponse> getServiceById(
+            @PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        var service = washServiceService.getServiceById(id);
+        applyCompanyPrices(List.of(service), userDetails);
+        return ResponseEntity.ok(service);
     }
 
+    private void applyCompanyPrices(List<WashServiceResponse> services, UserDetails principal) {
+        if (!version1Enabled || principal == null) return;
+        userRepository.findByEmail(principal.getUsername())
+                .filter(user -> user.getUserType() == com.carwash.api.enums.UserType.CORPORATE)
+                .ifPresent(user -> {
+                    var prices = companyPriceRepository.findAllByUserId(user.getId()).stream()
+                            .collect(java.util.stream.Collectors.toMap(
+                                    price -> price.getWashService().getId(), price -> price.getCustomPrice()));
+                    for (var service : services) {
+                        var price = prices.get(service.getId());
+                        if (price != null) {
+                            service.setPrice(price);
+                            // The customer UI otherwise prefers a vehicle price over the agreement.
+                            service.setVehiclePrices(java.util.Map.of());
+                        }
+                    }
+                });
+    }
 }

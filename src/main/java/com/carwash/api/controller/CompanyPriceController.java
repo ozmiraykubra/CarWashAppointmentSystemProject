@@ -7,7 +7,14 @@ import com.carwash.api.exception.ResourceNotFoundException;
 import com.carwash.api.repository.CompanyServicePriceRepository;
 import com.carwash.api.repository.UserRepository;
 import com.carwash.api.repository.WashServiceRepository;
+import com.carwash.api.enums.UserType;
+import com.carwash.api.exception.BusinessException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,10 +34,22 @@ public class CompanyPriceController {
     private final UserRepository userRepository;
     private final WashServiceRepository washServiceRepository;
 
+    public record PriceRequest(@NotNull @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal customPrice) {}
+
+    private User corporateUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı: " + userId));
+        if (user.getUserType() != UserType.CORPORATE) {
+            throw new BusinessException("Özel fiyat yalnızca kurumsal müşteriler için tanımlanabilir.");
+        }
+        return user;
+    }
+
     /** Şirketin tüm özel fiyatlarını listele */
     @GetMapping
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public ResponseEntity<List<Map<String, Object>>> getCompanyPrices(@PathVariable Long userId) {
+        corporateUser(userId);
         List<CompanyServicePrice> prices = companyPriceRepository.findAllByUserId(userId);
         List<Map<String, Object>> result = prices.stream().map(p -> {
             Map<String, Object> map = new java.util.HashMap<>();
@@ -45,18 +64,18 @@ public class CompanyPriceController {
     }
 
     /** Şirket için belirli bir servise özel fiyat ayarla / güncelle */
+    @Transactional
     @PutMapping("/{serviceId}")
     public ResponseEntity<Map<String, Object>> setPrice(
             @PathVariable Long userId,
             @PathVariable Long serviceId,
-            @RequestBody Map<String, Object> body) {
+            @Valid @RequestBody PriceRequest body) {
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı: " + userId));
+        User user = corporateUser(userId);
         WashService service = washServiceRepository.findById(serviceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hizmet bulunamadı: " + serviceId));
 
-        BigDecimal customPrice = new BigDecimal(body.get("customPrice").toString());
+        BigDecimal customPrice = body.customPrice();
 
         CompanyServicePrice price = companyPriceRepository
                 .findByUserIdAndWashServiceId(userId, serviceId)
@@ -73,8 +92,10 @@ public class CompanyPriceController {
     }
 
     /** Özel fiyatı kaldır (global fiyata dön) */
+    @Transactional
     @DeleteMapping("/{serviceId}")
     public ResponseEntity<Void> removePrice(@PathVariable Long userId, @PathVariable Long serviceId) {
+        corporateUser(userId);
         companyPriceRepository.deleteByUserIdAndWashServiceId(userId, serviceId);
         return ResponseEntity.noContent().build();
     }

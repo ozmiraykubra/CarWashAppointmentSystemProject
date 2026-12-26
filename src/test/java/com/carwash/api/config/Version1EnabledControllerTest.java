@@ -9,6 +9,8 @@ import com.carwash.api.security.JwtAuthFilter;
 import com.carwash.api.security.JwtService;
 import com.carwash.api.service.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -30,6 +32,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -117,5 +120,15 @@ class Version1EnabledControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paid").value(true))
                 .andExpect(jsonPath("$.isPaid").value(true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "-1", "1.123", "100000000"})
+    @WithMockUser(roles = "ADMIN")
+    void invalidCompanyPricesAreRejectedBeforeLookup(String amount) throws Exception {
+        mockMvc.perform(put("/admin/users/3/prices/7").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customPrice\":" + amount + "}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(companyPriceRepository, userRepository, washServiceRepository);
     }
 }

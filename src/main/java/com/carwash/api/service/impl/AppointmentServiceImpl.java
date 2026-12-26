@@ -45,6 +45,9 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     private final EmailService emailService;
     private final com.carwash.api.repository.CompanyServicePriceRepository companyPriceRepository;
 
+    @Value("${app.version1.enabled:false}")
+    private boolean version1Enabled;
+
     @Value("${app.appointment.slot.start-hour:9}")
     private int slotStartHour;
 
@@ -170,7 +173,7 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
         }
 
         // Kurumsal kullanıcı için özel anlaşmalı fiyat varsa, her şeyi ezer
-        if (isCorporate) {
+        if (version1Enabled && isCorporate) {
             finalPrice = companyPriceRepository
                     .findByUserIdAndWashServiceId(user.getId(), washService.getId())
                     .map(p -> p.getCustomPrice())
