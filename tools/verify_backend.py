@@ -184,6 +184,8 @@ def verify(root, db, smtp):
         api("PATCH", status, admin, dict(status="APPROVED"))
         assert api("PATCH", status, admin, dict(status="COMPLETED"))["isPaid"]
         api("PATCH", status, admin, dict(status="APPROVED"), 400)
+        api("GET", "/admin/appointments?yearMonth=2026-30", admin, code=400)
+        api("GET", "/admin/appointments?status=UNKNOWN", admin, code=400)
         assert api("GET", "/admin/appointments?status=COMPLETED&search=TST", admin)["totalElements"] == 1
         stats = api("GET", "/admin/dashboard/stats", admin)
         expected = sum(a["totalPrice"] for a in (paid, order) if a["appointmentDate"][:7] == future(0)[:7])
@@ -202,6 +204,7 @@ def verify(root, db, smtp):
         available = api("GET", slots)
         assert available[0]["label"] == "08:15" and not available[-1]["available"]
         api("POST", "/admin/closed-dates", admin, dict(closedDate=future(3), reason="Test"), 201)
+        assert any(entry["closedDate"] == future(3) for entry in api("GET", "/admin/closed-dates"))
         assert not api("GET", slots)
         api("POST", "/appointments", user, booking(sid, car, future(3), "10:15:00"), 400)
         api("DELETE", "/admin/closed-dates/" + future(3), admin, code=204)
@@ -216,6 +219,13 @@ def verify(root, db, smtp):
             assert sorted(executor.map(reserve, [(user, car), (corp, fleet)])) == [201, 400]
         result = {s["label"]: s["available"] for s in api("GET", slots)}
         assert not result["09:45"] and not result["10:45"] and result["11:15"]
+        extra = api("POST", "/admin/services", admin, dict(item, name="Temporary wash"), 201)
+        tmp_path = f"/admin/services/{extra['id']}"
+        api("PATCH", tmp_path + "/status", admin)
+        api("DELETE", tmp_path, admin, code=204)
+        canceled = api("POST", "/appointments", user, booking(sid, car, future(4), "09:15:00"), 201)
+        api("DELETE", f"/appointments/my/{canceled['id']}", user, code=204)
+        api("PATCH", f"/admin/appointments/{canceled['id']}/status", admin, dict(status="APPROVED"), 400)
         print("PASS opening hours, closed dates, duration and concurrent capacity")
 
         login = dict(email="101@example.test", password=PASSWORD)
@@ -238,6 +248,10 @@ def verify(root, db, smtp):
         api("POST", "/auth/reset-password", data=reset, code=400)
         api("GET", "/users/me", old, code=401)
         api("POST", "/auth/login", data=dict(login, password=reset["newPassword"]))
+        new_admin = "changed@example.test"
+        api("PUT", "/admin/profile", admin, dict(email=new_admin, password=""))
+        api("GET", "/admin/users", admin, code=401)
+        api("POST", "/auth/login", data=dict(email=new_admin, password=PASSWORD))
         print("PASS account suspension, session expiry and single-use password reset via local SMTP")
 
 

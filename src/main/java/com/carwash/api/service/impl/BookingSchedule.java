@@ -23,7 +23,7 @@ record BookingSchedule(LocalTime open, LocalTime close, int capacity) {
         int capacity = 2;
         try {
             for (BusinessSetting setting : settings) {
-                String value = setting.getSettingValue();
+                String value = setting.getSettingValue() == null ? "" : setting.getSettingValue();
                 switch (setting.getSettingKey()) {
                     case "businessOpenTime" -> open = LocalTime.parse(value);
                     case "businessCloseTime" -> close = LocalTime.parse(value);

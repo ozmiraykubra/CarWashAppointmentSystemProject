@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -102,26 +104,19 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
     @Override
     @Transactional(readOnly = true)
     public Page<AppointmentResponse> getAllAppointmentsPaged(AppointmentStatus status, String yearMonth, String search, Pageable pageable) {
-        LocalDate yearStart = null;
-        LocalDate yearEnd = null;
+        LocalDate from = LocalDate.of(1970, 1, 1);
+        LocalDate to = LocalDate.of(2100, 12, 31);
         if (yearMonth != null && !yearMonth.isBlank()) {
             try {
-                String[] parts = yearMonth.split("-");
-                int year = Integer.parseInt(parts[0]);
-                int month = Integer.parseInt(parts[1]);
-                yearStart = LocalDate.of(year, month, 1);
-                yearEnd = yearStart.withDayOfMonth(yearStart.lengthOfMonth());
-            } catch (Exception ignored) {
-                // invalid format, ignore month filter
+                YearMonth month = YearMonth.parse(yearMonth);
+                from = month.atDay(1);
+                to = month.atEndOfMonth();
+            } catch (DateTimeParseException ex) {
+                throw new BusinessException("Ay filtresi YYYY-MM biçiminde olmalıdır.");
             }
         }
-        
-        LocalDate finalYearStart = yearStart != null ? yearStart : LocalDate.of(1970, 1, 1);
-        LocalDate finalYearEnd = yearEnd != null ? yearEnd : LocalDate.of(2100, 12, 31);
-        
         String searchFilter = (search != null && !search.isBlank()) ? "%" + search.trim() + "%" : "";
-        
-        return appointmentRepository.findAllFiltered(status, finalYearStart, finalYearEnd, searchFilter, pageable)
+        return appointmentRepository.findAllFiltered(status, from, to, searchFilter, pageable)
                 .map(AppointmentResponse::from);
     }
 
