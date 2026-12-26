@@ -10,6 +10,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.format.DateTimeFormatter;
 
@@ -221,7 +223,20 @@ public class EmailServiceImpl implements EmailService {
 
     // ─── Ortak gönderici ──────────────────────────────────────────
     private void send(String to, String subject, String text) {
+        // Release booking locks before contacting SMTP and skip rolled-back updates.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deliver(to, subject, text);
+                }
+            });
+        } else {
+            deliver(to, subject, text);
+        }
+    }
 
+    private void deliver(String to, String subject, String text) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
