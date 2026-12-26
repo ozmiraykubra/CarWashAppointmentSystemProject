@@ -89,19 +89,11 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse refreshToken(String refreshToken) {
-        String email = jwtService.extractUsername(refreshToken);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new BusinessException("Kullanıcı bulunamadı."));
-        if (!jwtService.isTokenValid(refreshToken, user)) {
-            throw new BusinessException("Geçersiz veya süresi dolmuş refresh token.");
-        }
-        return AuthResponse.builder()
-                .accessToken(jwtService.generateAccessToken(user))
-                .refreshToken(jwtService.generateRefreshToken(user))
-                .tokenType("Bearer")
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .build();
+        var claims = jwtService.parse(refreshToken, "refresh");
+        User user = userRepository.findByEmail(claims.getSubject())
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Geçersiz oturum."));
+        jwtService.checkSession(claims, user);
+        return buildAuthResponse(user);
     }
 
     private Address buildAddress(User user, com.carwash.api.dto.request.address.AddressRequest req) {

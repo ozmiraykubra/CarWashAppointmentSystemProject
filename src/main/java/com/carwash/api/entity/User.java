@@ -47,6 +47,13 @@ public class User extends BaseEntity implements UserDetails {
 
     private String phone;
 
+    @Column(name = "session_version", nullable = false, columnDefinition = "integer default 0")
+    private int sessionVersion;
+
+    public void revokeSessions() {
+        sessionVersion++;
+    }
+
     // Kurumsal müşteri alanları
     @Column(name = "company_name")
     private String companyName;

@@ -55,9 +55,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void createAdminIfNotExists() {
+        if (userRepository.existsByRole(Role.ADMIN)) return;
         if (userRepository.existsByEmail(adminEmail)) {
-            log.info("✅ Admin kullanıcısı zaten mevcut: {}", adminEmail);
-            return;
+            throw new IllegalStateException("APP_ADMIN_EMAIL belongs to a customer. Choose another address.");
         }
         User admin = User.builder()
                 .firstName("Admin")

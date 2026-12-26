@@ -13,6 +13,5 @@ public class ChangePasswordRequest {
     @Size(min = 6, message = "Yeni şifre en az 6 karakter olmalıdır")
     private String newPassword;
 
-    @NotBlank(message = "Şifre tekrarı boş olamaz")
     private String confirmNewPassword;
 }

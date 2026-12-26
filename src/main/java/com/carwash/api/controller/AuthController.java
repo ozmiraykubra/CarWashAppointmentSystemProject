@@ -34,7 +34,10 @@ public class AuthController {
     }
 
     @PostMapping("/refresh-token")
-    public ResponseEntity<AuthResponse> refreshToken(@RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<AuthResponse> refreshToken(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Geçersiz oturum.");
+        }
         String refreshToken = authHeader.substring(7);
         return ResponseEntity.ok(authService.refreshToken(refreshToken));
     }

@@ -53,6 +53,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new BusinessException("Şifre sıfırlama bağlantısının süresi dolmuş. Lütfen yeni bir istek oluşturun.");
         }
         User user = resetToken.getUser();
+        user.revokeSessions();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
         resetToken.setUsed(true);
