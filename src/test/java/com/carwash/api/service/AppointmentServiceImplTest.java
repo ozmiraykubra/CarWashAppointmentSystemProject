@@ -1,6 +1,7 @@
 package com.carwash.api.service;
 
 import com.carwash.api.dto.request.appointment.CreateAppointmentRequest;
+import com.carwash.api.dto.request.appointment.UpdateAppointmentStatusRequest;
 import com.carwash.api.entity.Appointment;
 import com.carwash.api.entity.User;
 import com.carwash.api.entity.Vehicle;
@@ -10,6 +11,7 @@ import com.carwash.api.enums.DeliveryMethod;
 import com.carwash.api.enums.Role;
 import com.carwash.api.enums.UserType;
 import com.carwash.api.enums.VehicleType;
+import com.carwash.api.exception.BusinessException;
 import com.carwash.api.exception.UnauthorizedException;
 import com.carwash.api.repository.AddressRepository;
 import com.carwash.api.repository.AppointmentRepository;
@@ -22,6 +24,8 @@ import com.carwash.api.service.impl.AppointmentServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,7 +40,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -123,5 +129,52 @@ class AppointmentServiceImplTest {
 
         assertEquals(AppointmentStatus.CANCELLED, appointment.getStatus());
         verify(emailService).sendAppointmentCancelledEmail(customer, appointment);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PENDING,APPROVED", "PENDING,REJECTED", "APPROVED,COMPLETED"})
+    void adminCanProcessAppointments(AppointmentStatus current, AppointmentStatus next) {
+        Appointment appointment = appointmentWithStatus(current);
+        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(appointment)).thenReturn(appointment);
+        var request = new UpdateAppointmentStatusRequest();
+        request.setStatus(next);
+        request.setAdminNote("Service note");
+
+        var result = appointmentService.updateStatus(66L, request);
+
+        assertEquals(next, result.getStatus());
+        assertEquals("Service note", result.getAdminNote());
+        switch (next) {
+            case APPROVED -> verify(emailService).sendAppointmentConfirmedEmail(customer, appointment);
+            case REJECTED -> verify(emailService).sendAppointmentRejectedEmail(customer, appointment, "Service note");
+            case COMPLETED -> verify(emailService).sendVehicleReadyEmail(customer, appointment);
+            default -> throw new AssertionError(next);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PENDING,COMPLETED", "APPROVED,REJECTED", "APPROVED,APPROVED",
+            "COMPLETED,PENDING", "CANCELLED,APPROVED", "REJECTED,APPROVED", "PENDING,CANCELLED"})
+    void invalidAdminChangesLeaveTheAppointmentUntouched(AppointmentStatus current, AppointmentStatus next) {
+        Appointment appointment = appointmentWithStatus(current);
+        appointment.setAdminNote("Original");
+        when(appointmentRepository.findById(66L)).thenReturn(Optional.of(appointment));
+        var request = new UpdateAppointmentStatusRequest();
+        request.setStatus(next);
+        request.setAdminNote("Replacement");
+
+        assertThrows(BusinessException.class, () -> appointmentService.updateStatus(66L, request));
+
+        assertEquals(current, appointment.getStatus());
+        assertEquals("Original", appointment.getAdminNote());
+        verify(appointmentRepository, never()).save(any());
+        verifyNoInteractions(emailService);
+    }
+
+    private Appointment appointmentWithStatus(AppointmentStatus status) {
+        return Appointment.builder().id(66L).user(customer).status(status)
+                .vehicle(Vehicle.builder().id(9L).build())
+                .service(WashService.builder().id(3L).build()).build();
     }
 }

@@ -15,14 +15,18 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,5 +83,23 @@ class Version1EnabledControllerTest {
     void adminRoutesStillRequireAdminAuthenticationWhenEnabled() throws Exception {
         mockMvc.perform(request(HttpMethod.GET, "/admin/users"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "CUSTOMER")
+    void customerCannotApproveAnAppointment() throws Exception {
+        mockMvc.perform(patch("/admin/appointments/10/status")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"APPROVED\"}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(appointmentService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void unknownStatusIsABadRequest() throws Exception {
+        mockMvc.perform(patch("/admin/appointments/10/status")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"UNKNOWN\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(appointmentService);
     }
 }

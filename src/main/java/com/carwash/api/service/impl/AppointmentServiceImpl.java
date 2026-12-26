@@ -293,6 +293,9 @@ public class AppointmentServiceImpl implements AppointmentService, Version1Appoi
                 .orElseThrow(() -> new ResourceNotFoundException("Randevu bulunamadı: " + appointmentId));
 
         AppointmentStatus oldStatus = appointment.getStatus();
+        if (!oldStatus.allowsAdminTransitionTo(request.getStatus())) {
+            throw new BusinessException("Randevu mevcut durumundan seçilen duruma geçirilemez.");
+        }
         appointment.setStatus(request.getStatus());
         if (request.getAdminNote() != null) appointment.setAdminNote(request.getAdminNote());
 
