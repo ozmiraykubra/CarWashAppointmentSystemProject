@@ -1,4 +1,21 @@
 {
+  "v1": {
+    "statsError": "Could not load dashboard data. Please refresh the page.",
+    "date": "New appointment date",
+    "change": "Reschedule",
+    "updated": "Appointment updated.",
+    "check": "Check your bookings or choose another time.",
+    "retry": "Could not load times. Try again",
+    "demo": "Demo payment",
+    "paid": "Demo payment recorded.",
+    "notice": "No money changes hands. This only records a demo payment.",
+    "simulation": "Payment simulation",
+    "total": "Total",
+    "unavailable": "Payment is unavailable for this booking.",
+    "rate": "The server calculates your company rate at booking.",
+    "standard": "Standard price",
+    "login": "Details updated. Please sign in again."
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -129,7 +146,7 @@
     "selectTimeError": "Please select a date and time.",
     "valetAddressError": "You must select an address for valet service.",
     "version0BookingSaved": "Your appointment has been saved. Online payment is not available in this version.",
-    "appointmentCreated": "Appointment created, please complete the payment step.",
+    "appointmentCreated": "Booking saved. You can now try a demo payment.",
     "appointmentSuccess": "Your appointment request has been received! It will be confirmed after admin approval."
   },
   "myAppointments": {
