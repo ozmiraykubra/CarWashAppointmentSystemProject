@@ -1,4 +1,21 @@
 {
+  "v1": {
+    "statsError": "Panel verileri yüklenemedi. Sayfayı yenileyin.",
+    "date": "Yeni randevu tarihi",
+    "change": "Tarih veya saat değiştir",
+    "updated": "Randevu güncellendi.",
+    "check": "Randevu listenizi kontrol edin veya başka bir saat seçin.",
+    "retry": "Saatler yüklenemedi. Tekrar dene",
+    "demo": "Demo ödeme",
+    "paid": "Demo ödeme kaydedildi.",
+    "notice": "Gerçek para çekilmez. Bu işlem yalnızca demo ödeme kaydı oluşturur.",
+    "simulation": "Ödeme simülasyonu",
+    "total": "Toplam tutar",
+    "unavailable": "Bu randevu için ödeme yapılamaz.",
+    "rate": "Kurumsal tutar randevu kaydında hesaplanır.",
+    "standard": "Standart fiyat",
+    "login": "Bilgiler güncellendi. Lütfen tekrar giriş yapın."
+  },
   "common": {
     "save": "Kaydet",
     "cancel": "İptal",
@@ -129,7 +146,7 @@
     "selectTimeError": "Lütfen tarih ve saat seçin.",
     "valetAddressError": "Vale hizmeti için adres seçmelisiniz.",
     "version0BookingSaved": "Randevunuz kaydedildi. Bu sürümde online ödeme yapılmaz.",
-    "appointmentCreated": "Randevu oluşturuldu, lütfen ödeme adımını tamamlayın.",
+    "appointmentCreated": "Randevu kaydedildi. Demo ödemeyi deneyebilirsiniz.",
     "appointmentSuccess": "Randevu talebiniz başarıyla alındı! Yönetici onayından sonra randevunuz kesinleşecektir."
   },
   "myAppointments": {
