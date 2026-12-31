@@ -24,7 +24,7 @@ api.interceptors.request.use(
             return Promise.reject(new Error('Version 1 API is disabled in Version 0'));
         }
         const token = localStorage.getItem('accessToken');
-        if (token) {
+        if (token && config.url !== '/auth/refresh-token') {
             config.headers.Authorization = `Bearer ${token}`;
         }
         return config;
@@ -186,7 +186,9 @@ export const addressAPI = {
 // APPOINTMENT API (Customer)
 // ══════════════════════════════════════════════
 export const appointmentAPI = {
-    getAvailableSlots: (date) => api.get(`/appointments/available-slots?date=${date}`),
+    getAvailableSlots: (date, serviceId) => api.get('/appointments/available-slots', {
+        params: VERSION1_ENABLED ? { date, serviceId } : { date },
+    }),
     create: (payload) => api.post('/appointments', payload),
     getMy: (page = 0, size = 10) => api.get(`/appointments/my?page=${page}&size=${size}`),
     getMyById: (id) => api.get(`/appointments/my/${id}`),
