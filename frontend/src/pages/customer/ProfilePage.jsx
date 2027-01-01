@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function ProfilePage() {
     const { t } = useTranslation();
-    const { user, refreshProfile } = useAuth();
+    const { user, refreshProfile, logout } = useAuth();
 
     const [profileData, setProfileData] = useState({
         firstName: '',
@@ -63,9 +63,11 @@ export default function ProfilePage() {
         try {
             await userAPI.changePassword({
                 currentPassword: passwordData.currentPassword,
-                newPassword: passwordData.newPassword
+                newPassword: passwordData.newPassword,
+                confirmNewPassword: passwordData.newPasswordConfirm
             });
-            toast.success(t('profile.passwordChanged'));
+            toast.success(t('v1.login'));
+            logout();
             setPasswordData({ currentPassword: '', newPassword: '', newPasswordConfirm: '' });
         } catch {
             // toast shown by interceptor

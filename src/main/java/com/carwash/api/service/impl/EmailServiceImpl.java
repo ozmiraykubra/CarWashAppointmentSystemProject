@@ -10,6 +10,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.format.DateTimeFormatter;
 
@@ -23,6 +25,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Value("${spring.mail.username:demo@example.invalid}")
     private String fromEmail;
+
+    @Value("${app.frontend.url}")
+    private String frontendUrl;
 
     @Value("${app.business.name:Mavira Auto Spa}")
     private String businessName;
@@ -200,7 +205,7 @@ public class EmailServiceImpl implements EmailService {
                 "Arac     : %s %s (%s)\n" +
                 "Tutar    : %.2f TL\n" +
                 "Teslimat : %s\n\n" +
-                "Admin paneli: http://localhost:3001/admin/appointments",
+                "Admin paneli: %s/admin/appointments",
                 customer.getFirstName(), customer.getLastName(),
                 customer.getEmail(),
                 customer.getCompanyName() != null ? customer.getCompanyName() : "-",
@@ -212,13 +217,26 @@ public class EmailServiceImpl implements EmailService {
                 appointment.getVehicle().getPlateNumber(),
                 appointment.getTotalPrice().doubleValue(),
                 appointment.getDeliveryMethod() == com.carwash.api.enums.DeliveryMethod.VALET
-                        ? "Vale (Adresten Alinacak)" : "Musteri Getirecek");
+                        ? "Vale (Adresten Alinacak)" : "Musteri Getirecek", frontendUrl);
         send(adminNotificationEmail, subject, text);
     }
 
     // ─── Ortak gönderici ──────────────────────────────────────────
     private void send(String to, String subject, String text) {
+        // Release booking locks before contacting SMTP and skip rolled-back updates.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deliver(to, subject, text);
+                }
+            });
+        } else {
+            deliver(to, subject, text);
+        }
+    }
 
+    private void deliver(String to, String subject, String text) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);

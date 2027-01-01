@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { localDay } from './Reschedule';
+import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { serviceAPI, vehicleAPI, addressAPI, appointmentAPI } from '../../api';
 import { Calendar as CalendarIcon, Clock, Car, MapPin, CheckCircle2, ChevronRight, Loader2, Info } from 'lucide-react';
@@ -9,6 +11,8 @@ import { VERSION1_ENABLED } from '../../config/features';
 export default function NewAppointmentPage() {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const corporate = VERSION1_ENABLED && user?.userType === 'CORPORATE';
     const [currentStep, setCurrentStep] = useState(1);
 
     const STEPS = [
@@ -38,7 +42,7 @@ export default function NewAppointmentPage() {
         // Tomorrow as default date
         const tmr = new Date();
         tmr.setDate(tmr.getDate() + 1);
-        setSelectedDate(tmr.toISOString().split('T')[0]);
+        setSelectedDate(localDay(tmr));
 
         const initData = async () => {
             try {
@@ -71,12 +75,13 @@ export default function NewAppointmentPage() {
         let active = true;
         if (selectedDate && currentStep === 3) {
             setAvailableSlots([]);
-            appointmentAPI.getAvailableSlots(selectedDate)
+            setSelectedTime('');
+            appointmentAPI.getAvailableSlots(selectedDate, selectedServiceId)
                 .then(res => { if (active) setAvailableSlots(res.data || []); })
                 .catch(() => { if (active) setAvailableSlots([]); });
         }
         return () => { active = false; };
-    }, [selectedDate, currentStep]);
+    }, [selectedDate, currentStep, selectedServiceId]);
 
     const handleNext = () => {
         if (currentStep === 1 && !selectedServiceId) return toast.error(t('appointment.selectVehicleError'));
@@ -184,7 +189,7 @@ export default function NewAppointmentPage() {
                                 >
                                     <div className="flex justify-between items-start mb-2">
                                         <h4 className="font-bold text-lg text-surface-900 dark:text-white">{srv.name}</h4>
-                                        <span className="font-bold text-brand-600 bg-brand-50 dark:bg-brand-900/30 px-2 py-1 rounded text-sm">{srv.price} ₺</span>
+                                        <span className="font-bold text-brand-600 bg-brand-50 dark:bg-brand-900/30 px-2 py-1 rounded text-sm">{corporate && t('v1.standard')} {srv.price} ₺</span>
                                     </div>
                                     <p className="text-sm text-surface-500 mb-4">{srv.description}</p>
                                     <div className="flex items-center gap-1 text-xs font-medium text-surface-400">
@@ -245,7 +250,7 @@ export default function NewAppointmentPage() {
                                     type="date"
                                     className="input w-full mt-2"
                                     value={selectedDate}
-                                    min={new Date().toISOString().split('T')[0]} // Bugünden öncesi seçilemez
+                                    min={localDay()} // Bugünden öncesi seçilemez
                                     onChange={(e) => {
                                         setSelectedDate(e.target.value);
                                         setSelectedTime('');
@@ -393,7 +398,7 @@ export default function NewAppointmentPage() {
                                     <div className="mt-6 flex justify-between items-end">
                                         <span className="text-surface-500 font-medium">{t('appointment.totalAmount')}</span>
                                         <span className="text-3xl font-bold text-brand-600">
-                                            {getFinalPrice()} ₺
+                                            {corporate ? t('v1.rate') : getFinalPrice() + ' ₺'}
                                         </span>
                                     </div>
                                 </div>

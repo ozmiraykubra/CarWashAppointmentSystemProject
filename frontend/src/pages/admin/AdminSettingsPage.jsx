@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
 import { adminAPI } from '../../api';
 import { Settings, Clock, Loader2, Save, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ function parseSettings(arr) {
 
 export default function AdminSettingsPage() {
     const { t } = useTranslation();
+    const { logout } = useAuth();
     const [settings, setSettings] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -71,7 +73,8 @@ export default function AdminSettingsPage() {
         setIsSavingAdmin(true);
         try {
             await adminAPI.updateAdminProfile(adminProfile);
-            toast.success(t('settings.adminUpdateSuccess'));
+            toast.success(t('v1.login'));
+            logout();
         } catch (err) {
             console.error('Admin güncellenemedi:', err);
             const msg = err.response?.data?.message || 'Admin bilgileri güncellenirken bir hata oluştu.';

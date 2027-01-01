@@ -19,7 +19,7 @@ export default function AdminDashboardPage() {
     useEffect(() => {
         adminAPI.getStats()
             .then(res => setStats(res.data))
-            .catch()
+            .catch(() => setStats(null))
             .finally(() => setLoading(false));
     }, []);
 
@@ -40,9 +40,10 @@ export default function AdminDashboardPage() {
         );
     }
 
-    // Calculate trends (mocked safely if 0)
+    if (!stats) return <p role="alert">{t('v1.statsError')}</p>;
+
     const calculateTrendPrefix = (current, previous) => {
-        if (!previous || previous === 0) return { val: '+100%', up: true };
+        if (!previous || previous === 0) return null;
         const diff = current - previous;
         const pct = Math.round((diff / previous) * 100);
         return { val: `${pct > 0 ? '+' : ''}${pct}%`, up: pct >= 0 };
@@ -78,10 +79,10 @@ export default function AdminDashboardPage() {
                             <span className="text-xl font-bold">₺</span>
                         </div>
                     </div>
-                    <div className="mt-2 text-sm text-emerald-100 flex items-center gap-1">
+                    {trend && <div className="mt-2 text-sm text-emerald-100 flex items-center gap-1">
                         <TrendingUp className={`w-4 h-4 ${trend.up ? 'text-emerald-200' : 'text-red-300 rotate-180'}`} />
                         <span>{t('adminDashboard.vsLastMonth')} {trend.val}</span>
-                    </div>
+                    </div>}
                 </div>
 
                 {/* Appointments Today */}
@@ -98,8 +99,9 @@ export default function AdminDashboardPage() {
                             <Calendar className="w-5 h-5" />
                         </div>
                     </div>
-                    <div className="mt-auto pt-2 text-xs flex gap-3 text-surface-500 font-medium">
+                    <div className="mt-auto pt-2 text-xs flex flex-wrap gap-3 text-surface-500 font-medium">
                         <span className="text-amber-500">{stats?.pendingAppointmentsToday} {t('adminDashboard.pending')}</span>
+                        <span className="text-blue-500">{stats.approvedAppointmentsToday} {t('appointment.status_APPROVED')}</span>
                         <span className="text-emerald-500">{stats?.completedAppointmentsToday} {t('adminDashboard.completed')}</span>
                     </div>
                 </div>

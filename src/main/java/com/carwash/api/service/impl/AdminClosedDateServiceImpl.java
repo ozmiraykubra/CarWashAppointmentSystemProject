@@ -18,11 +18,13 @@ import java.time.LocalDate;
 @Service
 @RequiredArgsConstructor
 public class AdminClosedDateServiceImpl implements AdminClosedDateService {
+    private final com.carwash.api.repository.BusinessSettingRepository settings;
     private final ClosedDateRepository closedDateRepository;
 
     @Override
     @Transactional
     public ClosedDateResponse addClosedDate(ClosedDateRequest request) {
+        settings.lockSchedule();
         if (closedDateRepository.existsByClosedDate(request.getClosedDate())) {
             throw new BusinessException("Bu tarih zaten kapalı olarak işaretlenmiş: " + request.getClosedDate());
         }

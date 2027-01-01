@@ -15,5 +15,5 @@ public interface AppointmentService {
     AppointmentResponse getMyAppointmentById(String email, Long appointmentId);
     AppointmentResponse createAppointment(String email, CreateAppointmentRequest request);
     void cancelAppointment(String email, Long appointmentId);
-    List<TimeSlotResponse> getAvailableSlots(LocalDate date);
+    List<TimeSlotResponse> getAvailableSlots(LocalDate date, Long serviceId);
 }

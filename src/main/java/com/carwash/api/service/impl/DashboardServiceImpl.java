@@ -35,12 +35,6 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDate startOfLastMonth = today.minusMonths(1).withDayOfMonth(1);
         LocalDate endOfLastMonth = today.minusMonths(1).withDayOfMonth(today.minusMonths(1).lengthOfMonth());
 
-        List<AppointmentStatus> excludeForPending = List.of(
-                AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED, AppointmentStatus.COMPLETED);
-        List<AppointmentStatus> excludeForCompleted = List.of(
-                AppointmentStatus.PENDING, AppointmentStatus.APPROVED,
-                AppointmentStatus.CANCELLED, AppointmentStatus.REJECTED);
-
         // En çok tercih edilen hizmetler
         List<Object[]> topServicesRaw = appointmentRepository.findTopServicesBetweenDates(startOfMonth, endOfMonth);
         List<DashboardStatsResponse.ServiceStatItem> topServices = topServicesRaw.stream()
@@ -62,9 +56,9 @@ public class DashboardServiceImpl implements DashboardService {
                 .lastMonthRevenue(appointmentRepository.sumRevenueBetweenDates(startOfLastMonth, endOfLastMonth))
                 // Bugünkü randevu sayıları
                 .pendingAppointmentsToday(appointmentRepository
-                        .countByAppointmentDateAndStatusNotIn(today, excludeForPending))
+                        .countByAppointmentDateAndStatus(today, AppointmentStatus.PENDING))
                 .completedAppointmentsToday(appointmentRepository
-                        .countByAppointmentDateAndStatusNotIn(today, excludeForCompleted))
+                        .countByAppointmentDateAndStatus(today, AppointmentStatus.COMPLETED))
                 .cancelledAppointmentsToday(appointmentRepository
                         .countByAppointmentDateAndStatus(today, AppointmentStatus.CANCELLED))
                 .approvedAppointmentsToday(appointmentRepository

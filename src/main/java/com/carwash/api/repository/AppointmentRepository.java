@@ -2,6 +2,8 @@ package com.carwash.api.repository;
 
 import com.carwash.api.entity.Appointment;
 import com.carwash.api.enums.AppointmentStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +31,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     Optional<Appointment> findByIdAndUserId(
             @org.springframework.data.repository.query.Param("id") Long id,
             @org.springframework.data.repository.query.Param("userId") Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Appointment> findForUpdateByIdAndUserId(Long id, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Appointment> findForUpdateById(Long id);
 
     // Admin: durum filtreli sayfalı liste
     Page<Appointment> findAllByStatus(AppointmentStatus status, Pageable pageable);

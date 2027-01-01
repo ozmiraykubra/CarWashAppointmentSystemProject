@@ -52,7 +52,7 @@ public class UserServiceImpl implements UserService {
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new BusinessException("Mevcut şifre hatalı.");
         }
-        if (!request.getNewPassword().equals(request.getConfirmNewPassword())) {
+        if (request.getConfirmNewPassword() != null && !request.getNewPassword().equals(request.getConfirmNewPassword())) {
             throw new BusinessException("Yeni şifre ve tekrarı eşleşmiyor.");
         }
         if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
@@ -60,6 +60,7 @@ public class UserServiceImpl implements UserService {
         }
 
         log.info("Şifre değiştiriliyor: {}", email);
+        user.revokeSessions();
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
     }

@@ -1,130 +1,87 @@
 # Mavira Auto Spa — Car Wash Appointment System
 
-## Project Overview
+Mavira Auto Spa is a full-stack web application for scheduling car wash appointments. Individual and corporate customers can manage their vehicles and addresses, choose a service and time, and track or cancel bookings. Version 1 adds administration, rescheduling, corporate pricing, closed dates, email notifications, password reset and simulated payment.
 
-Mavira Auto Spa is a full-stack web application that allows individual and corporate customers to register, manage their vehicles and addresses, view car wash services, check appointment availability, create bookings and cancel appointments.
+![Version 1 admin dashboard](docs/screenshots/version1/admin-dashboard.png)
 
-Version 0 focuses on customer booking workflows. Advanced administration, payment and other Version 1 features are preserved in the source code but disabled by default.
+## Group 14 — Development Team
 
-## Development Team
-
-| Team Member | Responsibility |
+| Team member | Responsibility |
 |---|---|
-| Ümit Yaşar Süpürgeci | Backend and Database |
-| Elif Nur Yaygın | Frontend and User Experience |
-| Miray Kübra Öz | Integration, Testing and Documentation |
+| Ümit Yaşar Süpürgeci | Backend and database |
+| Elif Nur Yaygın | Frontend and user experience |
+| Miray Kübra Öz | Integration, testing and documentation |
 
 ## Technology Stack
 
-| Layer | Technologies |
-|---|---|
-| Frontend | React, Vite, Tailwind CSS, Axios |
-| Backend | Java 17, Spring Boot 3.2.4 |
-| Database | PostgreSQL 15 |
-| Security | Spring Security, JWT |
-| API Documentation | Swagger UI |
-| Version Control | Git and GitHub |
-| Testing | Maven, Browser DevTools, pgAdmin |
+React, Vite, Tailwind CSS and Axios; Java 17 compilation target, Spring Boot 3.2.4, Spring Security, JWT, Spring Data JPA/Hibernate and Maven; PostgreSQL 15; Swagger UI; Git/GitHub. Mailpit is used for local email testing.
 
-## System Architecture
+The application follows a three-tier architecture. See [System Architecture](docs/architecture.md).
 
-The application follows a three-tier architecture consisting of presentation, application and data layers.
+## Installation and Run Guide (Windows PowerShell)
 
-See [System Architecture](docs/architecture.md) for the architecture diagram and integration details.
-
-Version 0 is the customer booking backend for the December 24, 2026 demonstration. The project also retains the Version 1 administration and advanced operations; those routes are off by default.
-
-## Technology
-
-- Java 17 source and bytecode target
-- Spring Boot 3.2.4, Spring Web, Spring Security, Spring Data JPA
-- PostgreSQL
-- JWT access and refresh tokens
-- Jakarta Bean Validation
-- Springdoc OpenAPI / Swagger UI
-- Maven
-
-## Project structure
-
-```text
-src/main/java/com/carwash/api/
-  config/       Spring, CORS, JPA, security and startup configuration
-  controller/   Version 0 customer/public and feature-gated Version 1 routes
-  dto/          Request and response objects
-  entity/       JPA database models
-  repository/   Spring Data repositories
-  security/     JWT authentication and rate limiting
-  service/      Customer and Version 1 business logic
-  exception/    API error handling
-src/main/resources/application.properties
-src/test/java/  API contract, security, auth and booking tests
-```
-
-## Requirements
-
-- JDK 17 or later. The compiler uses `--release 17`; using a newer JDK does not change the Java target.
-- Maven 3.8 or later.
-- A local PostgreSQL database and login. Create the database and role yourself, then set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`.
-
-## Configure and run
-
-Copy `.env.example` as a reference and export the values in your shell. Spring Boot does not automatically load a `.env` file. Generate a fresh JWT key, for example with `openssl rand -base64 32`, and set it as `JWT_SECRET`. Keep real values out of Git.
-
-The Version 0 app needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET`. `APP_VERSION1_ENABLED` defaults to `false`.
-
-From this directory:
-
-```sh
-mvn clean test
-mvn spring-boot:run
-```
-
-The API listens at `http://localhost:8080/api/v1`. Swagger UI is at `http://localhost:8080/api/v1/swagger-ui.html`.
-
-The frontend currently uses `http://localhost:8080/api/v1` and sends requests from its local development origin. The default CORS list includes `http://localhost:3001` and `http://localhost:5173`; set `CORS_ALLOWED_ORIGINS` if your frontend runs elsewhere.
-
-## Full-Stack Installation Guide (Windows PowerShell)
+The development setup below uses local services, not a production deployment. Version 1 must be enabled on **both** backend and frontend. Version 0 remains supported and is the default if the flags are not set.
 
 ### 1. Prerequisites
 
-Install the following software:
+Install:
 
-- JDK 17
-- Maven 3.8 or later
-- Node.js 22 and npm
-- PostgreSQL 15
-- Git
+- JDK 17 or later (Java 17 target) and Maven 3.8 or later.
+- Node.js 22 with npm, PostgreSQL 15, pgAdmin (or psql), Git.
+- [Mailpit](https://github.com/axllent/mailpit/releases) for local email testing in Version 1.
 
-### 2. Clone the Repository
+Check the installations:
+
+```powershell
+java -version
+mvn -version
+node --version
+npm.cmd --version
+git --version
+```
+
+### 2. Clone
 
 ```powershell
 git clone https://github.com/ozmiraykubra/CarWashAppointmentSystemProject.git
 cd CarWashAppointmentSystemProject
 ```
 
+Before the Version 1 integration branch is merged into main, select the published Version 1 integration branch if needed (`git switch --track origin/integration-testing-version1`). After merge, use the default main branch. The following instructions require the Version 1 source files.
+
 ### 3. Prepare PostgreSQL
 
-Using pgAdmin or psql, create a database role and database. Execute the following commands as a PostgreSQL administrator, replacing the example password with your own local password.
+Start PostgreSQL. In pgAdmin, open Query Tool on the administrative `postgres` database and execute the following commands separately as a PostgreSQL administrator. Replace the illustrative password with your own local password.
 
 ```sql
-CREATE USER carwash_app WITH PASSWORD 'your-local-password';
+CREATE USER carwash_app WITH PASSWORD 'replace-with-your-local-password';
+```
+
+```sql
 CREATE DATABASE carwash_db OWNER carwash_app;
 ```
 
-If the role or database already exists, reuse it with the correct credentials.
+If the role or database already exists, reuse it with its correct credentials. Do not drop a database containing existing data. Back up any Version 0 database before enabling Version 1 against it; a separate restored test database was used during integration. Hibernate creates or updates the development schema on startup.
 
-Hibernate automatically creates or updates the required tables when the backend starts. Manual table creation is not required for this development configuration.
+### 4. Start Mailpit (Version 1, separate terminal)
 
-### 4. Configure the Backend
+Extract the Windows executable into a local folder, open PowerShell in that folder and run:
 
-Open PowerShell in the project root directory.
+```powershell
+.\mailpit.exe --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025
+```
+
+Keep this terminal open. The inbox is at http://127.0.0.1:8025/. This captures local demo messages; it does not deliver to real external recipients.
+
+### 5. Configure and start the backend
+
+Open another PowerShell in the project root directory. Use the password for the PostgreSQL role from step 3. These commands keep secrets out of the shell transcript and source files; the environment variables are local to this terminal. Spring Boot does not automatically load a `.env` file.
 
 ```powershell
 $env:DB_URL = "jdbc:postgresql://localhost:5432/carwash_db"
 $env:DB_USERNAME = "carwash_app"
-
-$credential = Get-Credential -UserName "carwash_app" -Message "Enter PostgreSQL password"
-$env:DB_PASSWORD = $credential.GetNetworkCredential().Password
+$dbPassword = Read-Host "PostgreSQL password" -AsSecureString
+$env:DB_PASSWORD = (New-Object System.Net.NetworkCredential("", $dbPassword)).Password
 
 $bytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -132,190 +89,133 @@ $rng.GetBytes($bytes)
 $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 $rng.Dispose()
 
-$env:APP_VERSION1_ENABLED = "false"
 $env:SERVER_PORT = "8080"
 $env:SERVER_ADDRESS = "127.0.0.1"
 $env:CORS_ALLOWED_ORIGINS = "http://localhost:3001,http://localhost:5173"
-```
+$env:APP_VERSION1_ENABLED = "true"
 
-Never commit real database passwords or JWT secrets.
+$env:APP_ADMIN_EMAIL = "admin@mavira.test"
+$adminPassword = Read-Host "Choose a private demo admin password" -AsSecureString
+$env:APP_ADMIN_PASSWORD = (New-Object System.Net.NetworkCredential("", $adminPassword)).Password
 
-### 5. Test and Start the Backend
+$env:APP_FRONTEND_URL = "http://localhost:3001"
+$env:SMTP_HOST = "127.0.0.1"
+$env:SMTP_PORT = "1025"
+$env:SMTP_USERNAME = "demo@example.invalid"
+$env:SMTP_PASSWORD = ""
+$env:SMTP_AUTH = "false"
+$env:SMTP_STARTTLS = "false"
+$env:APP_ADMIN_NOTIFICATION_EMAIL = "admin@mavira.test"
 
-```powershell
 mvn clean test
 mvn spring-boot:run
 ```
 
-Keep this terminal open.
+Use a strong, unique local admin password. On a fresh database, the configured credentials are used for initial admin creation; an existing admin account may retain its previous password. Do not commit real passwords, JWT keys, production settings or reset tokens. See [backend Version 1 configuration](docs/backend-version-1.md).
+
+Keep the terminal open.
 
 - Swagger UI: http://localhost:8080/api/v1/swagger-ui/index.html
-- Services API: http://localhost:8080/api/v1/services
+- Public services API: http://localhost:8080/api/v1/services
 
-### 6. Install and Start the Frontend
+### 6. Start the frontend (another terminal)
 
-Open a second PowerShell terminal in the project root directory.
+From the project root:
 
 ```powershell
 cd frontend
 npm.cmd ci
+npm.cmd run build:v1
+npm.cmd run dev:v1
+```
+
+Open http://localhost:3001/ (or the URL printed by Vite). The Version 1 scripts select the `version1` mode. The default API URL is http://localhost:8080/api/v1. If the frontend origin changes, update backend CORS and `APP_FRONTEND_URL` accordingly.
+
+Keep the frontend, backend and Mailpit terminals open.
+
+### 7. Verify a local demo
+
+1. Register a demo individual or corporate customer, log in and add a vehicle.
+2. Choose a service and available date/time and submit a booking.
+3. For simulated individual payment, complete the demo flow; it does not transfer real money.
+4. For a corporate booking, sign in to the admin account and approve a pending appointment.
+5. Check the customer appointment list and local notifications in Mailpit.
+6. Verify relevant records in pgAdmin if needed.
+
+### Switch back to Version 0
+
+Stop the backend and frontend servers (Ctrl+C in their respective terminals). In the backend terminal set `$env:APP_VERSION1_ENABLED = "false"` and start `mvn spring-boot:run` again. In the frontend terminal remove any manually exported flag and use the default scripts:
+
+```powershell
+Remove-Item Env:VITE_APP_VERSION1_ENABLED -ErrorAction SilentlyContinue
 npm.cmd run build
 npm.cmd run dev
 ```
 
-Keep this terminal open.
-
-Open http://localhost:3001 in your browser, or use the local URL displayed by Vite.
-
-### 7. Verify the Application
-
-Register a customer, sign in, add a vehicle, select a wash service and create an appointment. Verify that the appointment appears in the appointment list.
-
-PostgreSQL records can also be inspected using pgAdmin.
+Version 0 exposes the core customer booking workflow; advanced features are disabled. For distinct test data, point the backend at an appropriate separate database before starting.
 
 ### Troubleshooting
 
-- If PostgreSQL authentication fails, verify that DB_PASSWORD is defined in the backend terminal.
-- If the frontend cannot reach the API, verify that the backend is running on port 8080.
-- If a terminal is closed, restart its application. Backend environment variables must be configured again in a new terminal.
-- If the frontend port changes, verify that its origin is included in the backend CORS configuration.
+- PostgreSQL authentication error: verify the database name, role, password and backend terminal environment variables.
+- Swagger or frontend API failures: confirm backend is running on port 8080, frontend on its reported port, and CORS permits the frontend origin.
+- Email or reset link failure: check Mailpit port 1025, inbox port 8025 and configured frontend URL.
+- If a terminal is closed, restart its application; recreate environment variables in a new backend terminal.
+- npm audit warnings are documented below. Avoid forced upgrades without checking compatibility and repeating tests.
 
-## Version 0 API
+## Project Structure
 
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| POST | `/auth/register/individual` | Public | Register an individual customer |
-| POST | `/auth/register/corporate` | Public | Register a corporate customer |
-| POST | `/auth/login` | Public | Login and return access/refresh tokens |
-| POST | `/auth/refresh-token` | Refresh bearer token | Rotate tokens |
-| GET | `/services` | Public | List active wash services |
-| GET | `/services/{id}` | Public | Get one service |
-| GET / PUT | `/users/me` | JWT | Read/update the customer profile |
-| PUT | `/users/me/password` | JWT | Change the customer password |
-| GET / POST | `/users/me/vehicles` | JWT | List/add the customer’s vehicles |
-| GET / PUT / DELETE | `/users/me/vehicles/{id}` | JWT | Read/update/delete an owned vehicle |
-| PATCH | `/users/me/vehicles/{id}/default` | JWT | Set the default vehicle |
-| GET / POST | `/users/me/addresses` | JWT | List/add customer addresses |
-| PUT / DELETE | `/users/me/addresses/{id}` | JWT | Update/delete an owned address |
-| PATCH | `/users/me/addresses/{id}/default` | JWT | Set the default address |
-| GET | `/appointments/available-slots?date=YYYY-MM-DD` | Public | Check appointment slots |
-| POST | `/appointments` | JWT | Book a service for an owned vehicle |
-| GET | `/appointments/my` | JWT | List the customer’s appointments (paged) |
-| GET | `/appointments/my/{id}` | JWT | Read an owned appointment |
-| DELETE | `/appointments/my/{id}` | JWT | Cancel an owned pending/approved appointment |
-| GET | `/settings`, `/settings/{key}` | Public | Read business settings used by the frontend |
-| GET | `/admin/closed-dates` | Public | Read upcoming closed dates |
-
-Example individual registration:
-
-```json
-{
-  "firstName": "Ada",
-  "lastName": "Example",
-  "email": "ada@example.com",
-  "password": "change-this-password",
-  "phone": "5550000000",
-  "address": {
-    "label": "Home",
-    "street": "Example Street 1",
-    "district": "Center",
-    "city": "Alanya",
-    "country": "Türkiye"
-  }
-}
+```text
+frontend/               React application
+src/main/java/com/carwash/api/
+  config/               Spring and application configuration
+  controller/           REST controllers
+  dto/                  Request and response objects
+  entity/               JPA database models
+  repository/           Spring Data repositories
+  security/             JWT authentication and rate limiting
+  service/              Business logic
+  exception/            API error handling
+src/main/resources/     Application properties
+src/test/java/          Automated backend tests
+docs/                  Architecture, testing and screenshots
+presentations/         Presentation materials or links
+Report.md              Project report
 ```
 
-Example booking request (use IDs belonging to the signed-in customer):
+## Main API Groups
 
-```json
-{
-  "serviceId": 1,
-  "vehicleId": 1,
-  "appointmentDate": "2027-01-08",
-  "appointmentTime": "10:00:00",
-  "deliveryMethod": "SELF_DROP",
-  "pickupAddressId": null
-}
-```
+All routes are under `/api/v1`. Swagger UI documents concrete schemas and methods.
 
-Authenticated requests use `Authorization: Bearer <accessToken>`. Registration and login return `accessToken`, `refreshToken`, `tokenType`, `email`, and `role`; appointment responses include service, vehicle, date/time, status, delivery method, and total price.
-
-## Application Screenshots
-
-### 1. Login Page
-
-Customer authentication interface.
-
-![Login Page](docs/screenshots/login.png)
-
-### 2. Customer Dashboard
-
-Customer dashboard displaying vehicles and upcoming appointments.
-
-![Customer Dashboard](docs/screenshots/dashboard.png)
-
-### 3. Vehicle Management
-
-Interface for managing registered customer vehicles.
-
-![Vehicle Management](docs/screenshots/vehicles.png)
-
-### 4. Appointment Booking
-
-Service selection and appointment booking workflow.
-
-![Appointment Booking](docs/screenshots/booking.png)
-
-### 5. My Appointments
-
-Appointment history and cancellation status.
-
-![My Appointments](docs/screenshots/appointments.png)
-
-## Version 1 — preserved, disabled by default
-
-Set `APP_VERSION1_ENABLED=true` only when deliberately preparing Version 1. Admin endpoints still require an ADMIN JWT. The app then requires `APP_ADMIN_PASSWORD` to seed an admin if one does not already exist. Configure SMTP before enabling email-backed features.
-
-- Password reset: `POST /auth/forgot-password`, `POST /auth/reset-password`
-- Customer advanced appointment actions: `POST /appointments/my/{id}/pay`, `PATCH /appointments/my/{id}/reschedule`
-- Admin appointment list/filter/detail/status: `/admin/appointments`
-- Admin users and profile: `/admin/users`, `/admin/profile`
-- Admin service CRUD/status: `/admin/services`
-- Admin settings writes: `POST /admin/settings`, `PUT /admin/settings/{key}`
-- Closed-date management: `POST /admin/closed-dates`, `DELETE /admin/closed-dates/{date}`
-- Dashboard: `GET /admin/dashboard/stats`
-- Corporate custom prices: `/admin/users/{userId}/prices`
-- Email notifications and password-reset mail integration
-
-The existing IP-based rate-limit filter is active in Version 0 and applies to incoming requests; it is not hidden behind the Version 1 flag.
-
-The route controllers are conditionally registered, and Spring Security denies the Version 1 routes when the flag is false. Tests cover both feature modes and confirm that admin routes still require authorization when enabled.
-
-## Tests and current verification limits
-
-Run `mvn clean test`. The current tests cover Version 0 route mappings, authentication response shape, appointment ownership, booking, cancellation, and Version 1 route/security modes.
-
-## Current Verification Results
-
-Version 0 was successfully tested on December 23, 2026, using Java 17.0.14, PostgreSQL 15, Node.js 22 and Windows PowerShell.
-
-| Verification | Result |
+| Group | Routes and purpose |
 |---|---|
-| Backend automated tests | 10/10 passed |
-| Frontend production build | Successful |
-| Backend and frontend startup | Successful |
-| PostgreSQL integration | Successful |
-| Manual functional tests | 17/17 passed |
-| Functional test pass rate | 100% |
+| Authentication | `/auth/register/individual`, `/auth/register/corporate`, `/auth/login`, `/auth/refresh-token` |
+| Customer profile | `/users/me`, password, vehicles and addresses |
+| Services | `/services`, `/services/{id}` |
+| Booking | `/appointments/available-slots`, `/appointments`, `/appointments/my` |
+| Version 1 customer actions | `/auth/forgot-password`, `/auth/reset-password`, payment and rescheduling under `/appointments/my/{id}` |
+| Version 1 administration | `/admin/appointments`, `/admin/users`, `/admin/services`, `/admin/settings`, `/admin/closed-dates`, `/admin/dashboard/stats` |
+| Corporate prices | `/admin/users/{userId}/prices` |
 
-### Test Documentation
+Authenticated requests use `Authorization: Bearer <accessToken>`. Protected admin operations require an ADMIN role. The public closed-date read endpoint and other documented public endpoints are exceptions to admin authentication. For detailed Version 1 contracts see [backend notes](docs/backend-version-1.md).
 
-- [Test Cases](docs/test-cases.md)
-- [Integration Test Results](docs/test-results.md)
-- [Bug and Issue Report](docs/bug-report.md)
+## Verification
 
-### Known Issues and Limitations
+| Results | Version 0 (Dec 23, 2026) | Version 1 (Jan 1, 2027) |
+|---|---|---|
+| Automated backend tests | 10/10 passed | 46/46 passed |
+| Frontend production build | Successful | Successful |
+| Backend, frontend and PostgreSQL | Verified locally | Verified locally |
+| Manual verification | 17/17 recorded cases passed | 26 verified scenario groups, 2 partly verified, 1 UI issue; automated suite documented separately |
 
-The frontend dependency audit reported 16 vulnerabilities, including one critical and nine high-severity findings. Dependency remediation is planned separately to avoid introducing breaking changes into the current working version.
+Version 1 testing covered the prioritized customer/admin workflows, local Mailpit emails, closed-date slot visibility, corporate pricing, simulated payment, password reset and selected backend authorization checks.
 
-The executed functional tests passed. Comprehensive security, performance and cross-browser testing remain future work.
+- [Test cases](docs/test-cases.md)
+- [Integration test results](docs/test-results.md)
+- [Bug and issue report](docs/bug-report.md)
+- [Project report](Report.md)
+
+Known limitations: npm installation reported 16 dependency vulnerabilities (1 critical, 9 high, 5 moderate, 1 low); advisory applicability and compatible upgrades require review. The corporate discount label can incorrectly read “standard price”. Business settings, closed-date deletion and other scope exclusions are documented in test results. Real payment, external mail delivery, comprehensive security, performance and cross-browser testing are outside the verified scope.
+
+## Presentations
+
+Presentation materials and links are maintained in the [presentations folder](presentations/). 

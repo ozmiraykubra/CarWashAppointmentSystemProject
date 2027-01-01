@@ -52,6 +52,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             throw new BusinessException("Kendi hesabınızı pasif yapamazsınız.");
         }
         user.setActive(!user.isActive());
+        user.revokeSessions();
         return UserResponse.from(userRepository.save(user));
     }
 
@@ -65,8 +66,13 @@ public class AdminUserServiceImpl implements AdminUserService {
                 throw new BusinessException("Bu e-posta adresi zaten başka bir kullanıcı tarafından kullanılıyor.");
             }
             admin.setEmail(request.getEmail());
+            admin.revokeSessions();
         }
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            if (request.getPassword().length() < 6) {
+                throw new BusinessException("Şifre en az 6 karakter olmalıdır.");
+            }
+            admin.revokeSessions();
             admin.setPassword(passwordEncoder.encode(request.getPassword()));
         }
         return UserResponse.from(userRepository.save(admin));

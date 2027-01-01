@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import Reschedule, { canPay } from './Reschedule';
+import { VERSION1_ENABLED } from '../../config/features';
 import { Link } from 'react-router-dom';
 import { appointmentAPI } from '../../api';
 import { CalendarDays, Ban, Loader2, Info } from 'lucide-react';
@@ -7,12 +9,14 @@ import { useTranslation } from 'react-i18next';
 
 export default function MyAppointmentsPage() {
     const { t } = useTranslation();
+    const [editing, setEditing] = useState(null);
     const [appointments, setAppointments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
 
     const fetchAppointments = async (pageNumber) => {
+        setEditing(null);
         setLoading(true);
         try {
             const { data } = await appointmentAPI.getMy(pageNumber, 10);
@@ -146,9 +150,21 @@ export default function MyAppointmentsPage() {
                                     </div>
                                 )}
 
+                                {VERSION1_ENABLED && (app.isPaid || app.paid) && app.paymentRequired &&
+                                    <p className="text-sm text-brand-600">{t('v1.paid')}</p>}
+                                {VERSION1_ENABLED && editing === app.id &&
+                                    <Reschedule app={app} onClose={() => setEditing(null)}
+                                        onDone={() => fetchAppointments(page)} />}
                                 {/* Actions */}
-                                {['PENDING', 'APPROVED'].includes(app.status) && (
-                                    <div className="mt-5 pt-4 border-t border-surface-100 dark:border-surface-800 flex items-center justify-end gap-3">
+                                {['PENDING', 'APPROVED'].includes(app.status) && editing !== app.id && (
+                                    <div className="mt-5 pt-4 border-t border-surface-100 dark:border-surface-800 flex flex-wrap items-center justify-end gap-3">
+                                        {VERSION1_ENABLED && app.serviceId && (
+                                            <button className="btn-secondary" onClick={() => setEditing(app.id)}>
+                                                {t('v1.change')}
+                                            </button>
+                                        )}
+                                        {VERSION1_ENABLED && canPay(app) &&
+                                            <Link className="btn-primary" to={`/payment?appointmentId=${app.id}`}>{t('v1.demo')}</Link>}
                                         <button
                                             onClick={() => handleCancel(app.id)}
                                             className="btn-danger bg-red-50 text-red-600 border-none hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 py-2 px-4 shadow-none"
